@@ -1,0 +1,35 @@
+services:
+  worms-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: worms_mssql
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD must be set in .env}
+    ports:
+      - "127.0.0.1:1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  worms-server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: worms_backend
+    depends_on:
+      worms-db:
+        condition: service_healthy
+    ports:
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_HTTP_PORTS=8080
+      - ConnectionStrings__WormsDb=Server=worms-db,1433;Database=WormsDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True
+
+volumes:
+  mssql_data:
