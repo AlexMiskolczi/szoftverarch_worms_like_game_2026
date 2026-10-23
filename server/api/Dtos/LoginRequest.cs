@@ -1,5 +1,3 @@
 namespace Worms.Server.Api.Dtos;
 
-public class LoginRequest
-{
-}
+public record LoginRequest(string Username, string Password);

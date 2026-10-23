@@ -1,5 +1,3 @@
 namespace Worms.Server.Api.Dtos;
 
-public class UserResponse
-{
-}
+public record UserResponse(int Id, string Username, string Email, DateTime CreatedAt);
