@@ -1,0 +1,57 @@
+QWidget#loginPanel {
+    background-color: rgba(23, 30, 40, 225);
+    border: 2px solid rgba(255, 199, 105, 150);
+    border-radius: 20px;
+}
+
+QLabel#fieldLabel {
+    color: #f5d69b;
+    font-size: 12px;
+    font-weight: 700;
+    background: transparent;
+}
+
+QLineEdit {
+    background-color: rgba(255, 255, 255, 235);
+    color: #26303a;
+
+    border: 2px solid transparent;
+    border-radius: 9px;
+
+    min-height: 42px;
+    padding: 0 12px;
+
+    font-size: 14px;
+}
+
+QLineEdit:focus {
+    border: 2px solid #ffbd65;
+    background-color: white;
+}
+
+QPushButton#loginButton {
+    background-color: #f39a3d;
+    color: #292018;
+
+    border: none;
+    border-radius: 10px;
+
+    min-height: 48px;
+
+    font-size: 16px;
+    font-weight: 800;
+}
+
+QPushButton#loginButton:hover {
+    background-color: #ffc16c;
+}
+
+QPushButton#loginButton:pressed {
+    background-color: #d77d26;
+}
+
+QLabel#errorLabel {
+    color: #ff7777;
+    font-size: 12px;
+    background: transparent;
+}
