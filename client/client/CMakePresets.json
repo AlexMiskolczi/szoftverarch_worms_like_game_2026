@@ -15,7 +15,7 @@
                 "value": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
               },
               "VCPKG_TARGET_TRIPLET": "x64-windows",
-              "VCPKG_INSTALLED_DIR": "C:/vcpkg-cache"
+              "VCPKG_INSTALLED_DIR": "E:/vcpkg-cache"
             },
             "condition": {
                 "type": "equals",
