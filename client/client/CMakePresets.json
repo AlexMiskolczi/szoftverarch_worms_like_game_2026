@@ -12,7 +12,7 @@
               "CMAKE_CXX_COMPILER": "cl.exe",
               "CMAKE_TOOLCHAIN_FILE": {
                 "type": "FILEPATH",
-                "value": "$env{VSINSTALLDIR}VC/vcpkg/scripts/buildsystems/vcpkg.cmake"
+                "value": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
               },
               "VCPKG_TARGET_TRIPLET": "x64-windows",
               "VCPKG_INSTALLED_DIR": "C:/vcpkg-cache"
