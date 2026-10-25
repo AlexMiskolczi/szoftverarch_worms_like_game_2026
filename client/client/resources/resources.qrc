@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="images/login_background.png">assets/pictures/login_background.png</file>
+		<file alias="styles/login.qss">assets/styles/login.qss</file>
+		<file alias="styles/pause_overlay.qss">assets/styles/pause_overlay.qss</file>
+		<file alias="styles/main_menu.qss">assets/styles/main_menu.qss</file>
+    </qresource>
+</RCC>
