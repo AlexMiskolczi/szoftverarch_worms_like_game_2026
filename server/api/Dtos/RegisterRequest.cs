@@ -1,5 +1,3 @@
 namespace Worms.Server.Api.Dtos;
 
-public class RegisterRequest
-{
-}
+public record RegisterRequest(string Username, string Email, string Password);
