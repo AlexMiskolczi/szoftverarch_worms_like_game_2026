@@ -6,7 +6,7 @@
 
 
 namespace client::controllers {
-    GameController::GameController(window::MainWindow* window, QObject* parent) : QObject(parent), window_(window) {
+    GameController::GameController(window::MainWindow* window, QObject* parent) : QObject(parent), window_(window), _renderState(std::make_shared<dto::RenderState>()) {
         connect(
             window_->openGLView(),
             &views::OpenGLView::resumeGame,
@@ -71,6 +71,24 @@ namespace client::controllers {
         );
 
         connect(
+            this,
+            &GameController::loadRenderItems,
+            window_->openGLView(),
+            &views::OpenGLView::loadRenderItems,
+            Qt::QueuedConnection
+        );
+
+        connect(
+            window_->openGLView(),
+            &views::OpenGLView::loadingFinished,
+            this,
+            &GameController::handleLoadFinished
+        );
+
+        _renderState->store(nullptr, std::memory_order::release);
+        window_->openGLView()->setRenderState(_renderState);
+
+        connect(
             window_->mainMenuView(),
             &views::MainMenuView::startGame,
             this,
@@ -78,7 +96,10 @@ namespace client::controllers {
         );
     }
 
-    
+    void GameController::handleLoadFinished() {
+        _gameModel->update();
+    }
+
     void GameController::handleResumeGame() {
         _gamePaused = false;
         emit hideOverlayRequested();
@@ -90,6 +111,11 @@ namespace client::controllers {
 
     void GameController::startGame() {
         //TODO: Logika a játék indítéáshoz, navigáció az APP controller feladata.
+        _gameModel = std::make_unique<model::GameModel>();
+        _renderState->store(nullptr, std::memory_order::release);
+        _gameModel->setRenderState(_renderState);
+        auto assetsToStoreOnGPU = _gameModel->init();
+        emit loadRenderItems(assetsToStoreOnGPU);
     }
 
     void GameController::handleKeyPressed(Qt::Key key) {}

@@ -60,6 +60,13 @@ namespace client::views {
         );
 
         connect(
+            _openGLWidget,
+            &widgets::OpenGLWidget::loadingFinished,
+            this,
+            &OpenGLView::loadingFinished
+        );
+
+        connect(
             _pauseOverlay,
             &overlays::PauseOverlay::resumeRequested,
             this,
@@ -91,6 +98,10 @@ namespace client::views {
         );
     }
 
+    void OpenGLView::setRenderState(std::shared_ptr<dto::RenderState> renderState) {
+        _openGLWidget->setRenderState(std::move(renderState));
+    }
+
     void OpenGLView::activate() {
         BaseView::activate();
         _openGLWidget->setFocus();
@@ -115,4 +126,7 @@ namespace client::views {
         _openGLWidget->setFocus();
     }
 
+    void OpenGLView::loadRenderItems(const std::vector<std::variant<dto::GeometryDTO, dto::TextureDTO>>& dtos) {
+        _openGLWidget->loadRenderItems(dtos);
+    }
 }
