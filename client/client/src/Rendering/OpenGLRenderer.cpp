@@ -9,7 +9,8 @@
 namespace client::rendering {
     void OpenGLRenderer::initialize() {
         initializeOpenGLFunctions();
-        glEnable(GL_DEPTH_TEST);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     }
 
     void OpenGLRenderer::resize(int width, int height) {
@@ -26,30 +27,71 @@ namespace client::rendering {
         auto& textureRepo = core::ThreadSafeRepository<uint64_t, handles::TextureHandle>::instance();
 
         if (renderState) {
-            auto projection = glm::ortho(
-                -renderState->worldSizeX / 2.0f,
-                renderState->worldSizeX / 2.0f,
-                -renderState->worldSizeY / 2.0f,
-                renderState->worldSizeY / 2.0f,
-                -1.0f,
-                1.0f
-            );
-            auto view = glm::identity<glm::mat4>();
-
-            //Render background first
+            //Render Static entities
             auto program = gpuProgramRepo.get(GPUProgramIds::STATIC_TEXTURED);
             if (program) {
                 glUseProgram(program->handle);
-                uploadUniform(*program, "projection", projection);
-                uploadUniform(*program, "view", view);
-                uploadUniform(*program, "model", renderState->background.transform);
+                uploadUniform(*program, "projection", renderState->projection);
+                uploadUniform(*program, "view", renderState->view);
+                //background
                 auto texture = textureRepo.get(renderState->background.textureId);
                 auto geometry = geometryRepo.get(renderState->background.geometryId);
                 if (texture && geometry) {
+                    uploadUniform(*program, "model", renderState->background.transform);
                     uploadUniform(*program, "colorTexture", *texture);
                     glBindVertexArray(geometry->vao);
                     glDrawElements(GL_TRIANGLES, geometry->indexCount, GL_UNSIGNED_INT, nullptr);
                     glBindVertexArray(0);
+                }
+
+                //map
+                texture = textureRepo.get(renderState->map.textureId);
+                geometry = geometryRepo.get(renderState->map.geometryId);
+                if (texture && geometry) {
+                    uploadUniform(*program, "model", renderState->map.transform);
+                    uploadUniform(*program, "colorTexture", *texture);
+                    glBindVertexArray(geometry->vao);
+                    glDrawElements(GL_TRIANGLES, geometry->indexCount, GL_UNSIGNED_INT, nullptr);
+                    glBindVertexArray(0);
+                }
+
+
+                //Normal Entities
+                for (const auto& entity: renderState->entities) {
+                    texture = textureRepo.get(entity.textureId);
+                    geometry = geometryRepo.get(entity.geometryId);
+                    if (texture && geometry) {
+                        uploadUniform(*program, "model", entity.transform);
+                        uploadUniform(*program, "colorTexture", *texture);
+                        glBindVertexArray(geometry->vao);
+                        glDrawElements(GL_TRIANGLES, geometry->indexCount, GL_UNSIGNED_INT, nullptr);
+                        glBindVertexArray(0);
+                    }
+                }
+            }
+
+            //Animated Entites
+            program = gpuProgramRepo.get(GPUProgramIds::ANIMATED_TEXTURED);
+            if (program) {
+                glUseProgram(program->handle);
+                uploadUniform(*program, "projection", renderState->projection);
+                uploadUniform(*program, "view", renderState->view);
+
+                for (const auto& entity: renderState->animated) {
+                    auto texture = textureRepo.get(entity.textureId);
+                    auto geometry = geometryRepo.get(entity.geometryId);
+                    if (texture && geometry) {
+                        uploadUniform(*program, "offsetX", entity.animOffsetX);
+                        uploadUniform(*program, "offsetY", entity.animOffsetY);
+                        uploadUniform(*program, "spriteSize", entity.animSpriteSize);
+                        uploadUniform(*program, "flipX", entity.facingRight);
+                        uploadUniform(*program, "model", entity.transform);
+                        uploadUniform(*program, "colorTexture", *texture);
+
+                        glBindVertexArray(geometry->vao);
+                        glDrawElements(GL_TRIANGLES, geometry->indexCount, GL_UNSIGNED_INT, nullptr);
+                        glBindVertexArray(0);
+                    }
                 }
             }
         }
@@ -91,8 +133,15 @@ namespace client::rendering {
 
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        if (texture.repeat) {
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        }
+        else {
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        }
+
         glBindTexture(GL_TEXTURE_2D, 0);
 
         return handle;
@@ -268,6 +317,20 @@ namespace client::rendering {
         GLint uniformLocation = glGetUniformLocation(program.handle, uniform.c_str());
         if (uniformLocation != -1) {
             glUniform1f(uniformLocation, f);
+        }
+    }
+
+    void OpenGLRenderer::uploadUniform(handles::GpuProgramHandle program, const std::string &uniform, const glm::vec2 &vec) {
+        GLint uniformLocation = glGetUniformLocation(program.handle, uniform.c_str());
+        if (uniformLocation != -1) {
+            glUniform2fv(uniformLocation, 1, glm::value_ptr(vec));
+        }
+    }
+
+    void OpenGLRenderer::uploadUniform(handles::GpuProgramHandle program, const std::string &uniform, uint32_t i) {
+        GLint uniformLocation = glGetUniformLocation(program.handle, uniform.c_str());
+        if (uniformLocation != -1) {
+            glUniform1i(uniformLocation, i);
         }
     }
 }

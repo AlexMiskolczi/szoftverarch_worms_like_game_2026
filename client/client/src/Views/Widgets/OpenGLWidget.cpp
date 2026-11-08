@@ -134,7 +134,8 @@ namespace client::views::widgets {
     void OpenGLWidget::mousePressEvent(QMouseEvent* event) {
         emit mousePressed(
             event->button(),
-            glm::vec2(event->position().x(), event->position().y())
+            glm::vec2(event->position().x(), event->position().y()),
+            glm::vec2(width(), height())
         );
     }
 

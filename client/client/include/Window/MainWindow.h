@@ -22,6 +22,9 @@ namespace client::window {
     public slots:
         void navigateTo(views::ViewId id);
 
+    protected:
+        void closeEvent(QCloseEvent* event) override;
+
     private:
         QStackedWidget* _pages = nullptr;
         views::LoginView* _login = nullptr;

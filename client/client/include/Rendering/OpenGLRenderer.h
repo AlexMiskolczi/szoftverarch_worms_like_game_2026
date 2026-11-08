@@ -36,7 +36,9 @@ namespace client::rendering {
 
         void uploadUniform(handles::GpuProgramHandle program, const std::string& uniform, const glm::mat4& matrix);
         void uploadUniform(handles::GpuProgramHandle program, const std::string& uniform, float f);
+        void uploadUniform(handles::GpuProgramHandle program, const std::string& uniform, const glm::vec2& vec);
         void uploadUniform(handles::GpuProgramHandle program, const std::string& uniform, const handles::TextureHandle& texture);
+        void uploadUniform(handles::GpuProgramHandle program, const std::string& uniform, uint32_t i);
 
     private:
         void loadGpuProgram(GPUProgramIds id, const std::string& vertexShader, const std::string& fragmentShader);

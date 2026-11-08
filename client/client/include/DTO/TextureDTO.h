@@ -16,5 +16,6 @@ namespace client::dto {
         uint32_t height;
         TextureFormat format;
         std::vector<std::byte> data;
+        bool repeat = false;
     };
 }

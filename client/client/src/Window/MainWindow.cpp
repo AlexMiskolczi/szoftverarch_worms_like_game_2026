@@ -1,4 +1,7 @@
 #include "Window/MainWindow.h"
+
+#include <qevent.h>
+
 #include "Views/BaseView.h"
 #include "Views/LoginView.h"
 #include "Views/OpenGLView.h"
@@ -59,6 +62,15 @@ namespace client::window {
         _pages->setCurrentWidget(next);
         _active = next;
         _active->activate();
+    }
+
+    void MainWindow::closeEvent(QCloseEvent *event) {
+        if (_active->viewId() == views::ViewId::Game) {
+            event->ignore();
+        }
+        else {
+            event->accept();
+        }
     }
 }
 

@@ -17,14 +17,17 @@ namespace client::dto {
         glm::mat4 transform = glm::identity<glm::mat4>();
         float animOffsetX = 0.0f;
         float animOffsetY = 0.0f;
+        glm::vec2 animSpriteSize;
+        uint32_t facingRight;
     };
 
     struct RenderStateDTO {
         StaticRenderInstanceDTO background;
         StaticRenderInstanceDTO map;
+        std::vector<StaticRenderInstanceDTO> entities;
         std::vector<AnimatedRenderInstanceDTO> animated;
-        float worldSizeX = 0.0f;
-        float worldSizeY = 0.0f;
+        glm::mat4 projection;
+        glm::mat4 view;
     };
 
     using RenderState = std::atomic<std::shared_ptr<const RenderStateDTO>>;

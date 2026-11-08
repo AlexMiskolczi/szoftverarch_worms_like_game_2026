@@ -35,7 +35,7 @@ namespace client::views {
         void resumeGame();
         void keyPressed(Qt::Key key);
         void keyReleased(Qt::Key key);
-        void mousePressed(Qt::MouseButton button, glm::vec2 position);
+        void mousePressed(Qt::MouseButton button, glm::vec2 position, glm::vec2 viewportSize);
         void mouseReleased(Qt::MouseButton button, glm::vec2 position);
         void mouseMoved(glm::vec2 position);
         void loadingFinished();

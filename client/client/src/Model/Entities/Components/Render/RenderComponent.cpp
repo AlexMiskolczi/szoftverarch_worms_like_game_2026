@@ -1,10 +1,25 @@
-#include "Model/Renderable/Renderable.h"
-
+#include "Model/Entities/Components/Render/RenderComponent.h"
 #include <stdexcept>
 #include <glm/geometric.hpp>
 
-namespace client::model::renderable {
-    RenderableFactoryResult RenderableFactory::makeTexturedSquare(uint64_t textureId) {
+namespace client::model::entities::components {
+    RenderComponent::RenderComponent(uint64_t geometryId, uint64_t textureId): Component() {
+        _geometryId = geometryId;
+        _textureId = textureId;
+    }
+
+    RenderComponent::~RenderComponent() { }
+
+    uint64_t RenderComponent::getGeometryId() const {
+        return _geometryId;
+    }
+
+    uint64_t RenderComponent::getTextureId() const {
+        return _textureId;
+    }
+
+
+    dto::GeometryDTO RenderableComponentFactory::makeTexturedSquare() {
         dto::GeometryDTO dto {
             .id = _nextGeomId++,
             .vertexes = {
@@ -25,22 +40,10 @@ namespace client::model::renderable {
             },
         };
 
-        Renderable rend{
-            .geometryId = dto.id,
-            .textureId = textureId,
-        };
-
-        return {
-            .geometryDTO = dto,
-            .renderable = rend
-        };
+        return dto;
     }
 
-    RenderableFactoryResult RenderableFactory::makeTexturedTileAnimatedSquare(uint64_t textureId, uint32_t tileCountX, uint32_t tileCountY) {
-
-        auto uvXM = 1.0f / static_cast<float>(tileCountX);
-        auto uvYM = 1.0f / static_cast<float>(tileCountY);
-
+    dto::GeometryDTO RenderableComponentFactory::makeTexturedTileAnimatedSquare() {
         dto::GeometryDTO dto {
             .id = _nextGeomId++,
             .vertexes = {
@@ -51,9 +54,9 @@ namespace client::model::renderable {
             },
             .uvs = {
                     {0,0},
-                    {0,uvYM},
-                    {uvXM, uvYM},
-                    {uvXM,0}
+                    {0,1},
+                    {1, 1},
+                    {1,0}
             },
             .indices ={
                 0,1,2,
@@ -61,19 +64,11 @@ namespace client::model::renderable {
             },
         };
 
-        Renderable rend{
-            .geometryId = dto.id,
-            .textureId = textureId,
-        };
-
-        return {
-            .geometryDTO = dto,
-            .renderable = rend
-        };
+        return dto;
     }
 
 
-    RenderableFactoryResult RenderableFactory::makeTexturedSpline(uint64_t textureId, std::vector<glm::vec2> splinePoints, float bottomY) {
+    dto::GeometryDTO RenderableComponentFactory::makeTexturedSpline(std::vector<glm::vec2> splinePoints, float bottomY) {
 
         dto::GeometryDTO geometry{};
         geometry.id = _nextGeomId++;
@@ -110,14 +105,14 @@ namespace client::model::renderable {
             geometry.vertexes.push_back(point);
             geometry.vertexes.emplace_back(point.x,bottomY);
 
-            const float u = glm::clamp(1.0f / accumulatedDistance, 0.0f, 1.0f);
+            // const float u = glm::clamp(1.0f / accumulatedDistance, 0.0f, 1.0f);
             float bottomV = 1.0f;
             if (point.y == bottomY) {
                 bottomV = 0.0f;
             }
 
-            geometry.uvs.emplace_back(u, 0.0f);
-            geometry.uvs.emplace_back(u, bottomV);
+            geometry.uvs.emplace_back(accumulatedDistance, bottomV);
+            geometry.uvs.emplace_back(accumulatedDistance, 0.0f);
         }
 
         for (uint32_t i = 0; i < n - 1; ++i) {
@@ -137,14 +132,6 @@ namespace client::model::renderable {
             );
         }
 
-        Renderable renderable{
-            .geometryId = geometry.id,
-            .textureId = textureId
-        };
-
-        return {
-            .geometryDTO = std::move(geometry),
-            .renderable = renderable
-        };
+        return geometry;
     }
 }
