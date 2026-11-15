@@ -6,6 +6,10 @@
 #include <glm/glm.hpp>
 #include <memory>
 
+#include "DTO/GeometryDTO.h"
+#include "DTO/RenderStateDTO.h"
+#include "DTO/TextureDTO.h"
+
 namespace client::rendering {
     class OpenGLRenderer;
 }
@@ -19,12 +23,16 @@ namespace client::views::widgets {
         explicit OpenGLWidget(QWidget* parent = nullptr);
         ~OpenGLWidget() override;
 
+        void loadRenderItems(const std::vector<std::variant<dto::GeometryDTO, dto::TextureDTO>>& dtos);
+        void setRenderState(std::shared_ptr<dto::RenderState> renderState);
+
     signals:
         void keyPressed(Qt::Key key);
         void keyReleased(Qt::Key key);
-        void mousePressed(Qt::MouseButton button, glm::vec2 position);
+        void mousePressed(Qt::MouseButton button, glm::vec2 position, glm::vec2 viewportSize);
         void mouseReleased(Qt::MouseButton button,glm::vec2 position);
         void mouseMoved(glm::vec2 position);
+        void loadingFinished();
 
     protected:
         void initializeGL() override;
@@ -39,7 +47,9 @@ namespace client::views::widgets {
         void mouseMoveEvent(QMouseEvent* event) override;
 
     private:
+        QTimer* _renderTimer = nullptr;
         std::unique_ptr<rendering::OpenGLRenderer> _renderer;
+        std::shared_ptr<dto::RenderState> _renderState = nullptr;
     };
 
 }

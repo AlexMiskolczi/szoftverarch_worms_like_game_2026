@@ -4,6 +4,8 @@
 #include <QString>
 #include <glm/glm.hpp>
 
+#include "Model/GameModel.h"
+
 namespace client::window {
     class MainWindow;
 }
@@ -17,8 +19,10 @@ namespace client::controllers {
     signals:
         void showOverlayRequested(views::OverlayId overlay);
         void hideOverlayRequested();
+        void loadRenderItems(const std::vector<std::variant<dto::GeometryDTO, dto::TextureDTO>>& dtos);
 
     public slots:
+        void handleLoadFinished();
         void handleResumeGame();
         void handleForfeit();
         void startGame();
@@ -27,7 +31,8 @@ namespace client::controllers {
 
         void handleMousePressed(
             Qt::MouseButton button,
-            glm::vec2 position
+            glm::vec2 position,
+            glm::vec2 viewportSize
         );
 
         void handleMouseReleased(
@@ -39,6 +44,8 @@ namespace client::controllers {
 
     private:
         bool _gamePaused = false;
-        window::MainWindow* window_;
+        window::MainWindow* _window;
+        std::unique_ptr<model::GameModel> _gameModel = nullptr;
+        std::shared_ptr<dto::RenderState> _renderState = nullptr;
     };
 }

@@ -1,8 +1,17 @@
 <RCC>
     <qresource prefix="/">
         <file alias="images/login_background.png">assets/pictures/login_background.png</file>
+        <file alias="images/background.png">assets/pictures/background.png</file>
+        <file alias="images/worm.png">assets/pictures/worm.png</file>
+        <file alias="images/melee_weapon.png">assets/pictures/melee_weapon.png</file>
+        <file alias="images/projectile.png">assets/pictures/projectile.png</file>
+        <file alias="images/weapon_projectile.png">assets/pictures/weapon_projectile.png</file>
+        <file alias="images/terain.png">assets/pictures/terain.png</file>
 		<file alias="styles/login.qss">assets/styles/login.qss</file>
 		<file alias="styles/pause_overlay.qss">assets/styles/pause_overlay.qss</file>
 		<file alias="styles/main_menu.qss">assets/styles/main_menu.qss</file>
+        <file alias="shaders/vertex.vert">assets/shaders/vertex.vert</file>
+        <file alias="shaders/static_fragment.frag">assets/shaders/static_fragment.frag</file>
+        <file alias="shaders/animated_fragment.frag">assets/shaders/animated_fragment.frag</file>
     </qresource>
 </RCC>
