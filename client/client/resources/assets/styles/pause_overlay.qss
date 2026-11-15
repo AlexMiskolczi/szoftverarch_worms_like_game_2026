@@ -1,0 +1,61 @@
+QWidget#pauseOverlay {
+    background-color: rgba(8, 12, 22, 155);
+}
+
+QFrame#pausePanel {
+    background-color: rgba(23, 30, 40, 235);
+    border: 2px solid rgba(255, 199, 105, 150);
+    border-radius: 20px;
+}
+
+QLabel#pauseTitle {
+    color: #fff4d6;
+    font-size: 29px;
+    font-weight: 800;
+    background: transparent;
+    border: none;
+}
+
+QLabel#pauseSubtitle {
+    color: #ded5c5;
+    font-size: 14px;
+    background: transparent;
+    border: none;
+}
+
+QPushButton {
+    min-height: 48px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 0 15px;
+}
+
+QPushButton#primaryButton {
+    background-color: #f39a3d;
+    color: #292018;
+    border: none;
+}
+
+QPushButton#primaryButton:hover {
+    background-color: #ffc16c;
+}
+
+QPushButton#primaryButton:pressed {
+    background-color: #d77d26;
+}
+
+QPushButton#secondaryButton {
+    background-color: rgba(255, 255, 255, 24);
+    color: #fff4d6;
+    border: 1px solid rgba(255, 199, 105, 95);
+}
+
+QPushButton#secondaryButton:hover {
+    background-color: rgba(255, 199, 105, 40);
+    border: 1px solid #ffbd65;
+}
+
+QPushButton#secondaryButton:pressed {
+    background-color: rgba(255, 199, 105, 75);
+}

@@ -1,0 +1,26 @@
+QWidget#mainMenuPanel {
+    background-color: rgba(23, 30, 40, 225);
+    border: 2px solid rgba(255, 199, 105, 150);
+    border-radius: 20px;
+}
+
+QPushButton {
+    background-color: #f39a3d;
+    color: #292018;
+
+    border: none;
+    border-radius: 10px;
+
+    min-height: 48px;
+
+    font-size: 16px;
+    font-weight: 800;
+}
+
+QPushButton:hover {
+    background-color: #ffc16c;
+}
+
+QPushButton:pressed {
+    background-color: #d77d26;
+}

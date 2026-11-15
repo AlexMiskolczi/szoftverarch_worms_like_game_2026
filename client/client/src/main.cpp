@@ -1,0 +1,42 @@
+#include <QApplication>
+#include <QSurfaceFormat>
+#include <enet/enet.h>
+#include "Window/MainWindow.h"
+#include "Controllers/AppController.h"
+#include "Controllers/GameController.h"
+#include <qmetatype.h>
+
+Q_DECLARE_METATYPE(glm::vec2)
+Q_DECLARE_METATYPE(glm::mat4)
+Q_DECLARE_METATYPE(glm::vec3)
+
+int main(int argc, char* argv[])
+{
+    using namespace client;
+    QApplication app(argc, argv);
+
+    if (enet_initialize() != 0) {
+        return EXIT_FAILURE;
+    }
+
+    QSurfaceFormat format;
+    format.setVersion(3, 3);
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    format.setDepthBufferSize(24);
+    format.setStencilBufferSize(8);
+    format.setSamples(4);
+
+    QSurfaceFormat::setDefaultFormat(format);
+
+    window::MainWindow window;
+    controllers::AppController controller(&window);
+    controllers::GameController gameController(&window);
+    
+    window.show();
+
+    const int result = app.exec();
+
+    enet_deinitialize();
+
+    return result;
+}

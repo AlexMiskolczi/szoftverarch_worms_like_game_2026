@@ -1,0 +1,37 @@
+#pragma once
+#include "Views/ViewTypes.h"
+#include <QMainWindow>
+
+class QStackedWidget;
+namespace client::views {
+    class BaseView;
+    class LoginView;
+    class OpenGLView;
+    class MainMenuView;
+}
+
+namespace client::window {
+    class MainWindow final : public QMainWindow {
+        Q_OBJECT
+    public:
+        explicit MainWindow(QWidget* parent = nullptr);
+        views::LoginView* loginView() const;
+        views::OpenGLView* openGLView() const;
+        views::MainMenuView* mainMenuView() const;
+
+    public slots:
+        void navigateTo(views::ViewId id);
+
+    protected:
+        void closeEvent(QCloseEvent* event) override;
+
+    private:
+        QStackedWidget* _pages = nullptr;
+        views::LoginView* _login = nullptr;
+        views::OpenGLView* _openGL = nullptr;
+        views::MainMenuView* _mainMenu = nullptr;
+        views::BaseView* _active = nullptr;
+    };
+}
+
+
