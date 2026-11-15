@@ -16,6 +16,7 @@ namespace client::networking {
 			_client = nullptr;
 			_peer = nullptr;
 			_running = false;
+			_messageRepository = new MessageRepository();
 
 		}
 		~NetworkClient() {
@@ -66,20 +67,19 @@ namespace client::networking {
 		}
 		void sendMessage(NetworkMessage& message) {
 			std::lock_guard<std::mutex> lock(queueMutex);
-			sendQueue.push(message);
+			_repository->pushOutGoingMessage(message);
+		//	sendQueue.push(message);
 		}
-		void pollMessages(std::function<void(uint8_t, const std::string&)> handler) {
-			std::lock_guard<std::mutex> lock(receiveMutex);
-			while (!receiveQueue.empty()) {
-				handler(receiveQueue.front());
-				receiveQueue.pop();
-			}
+		void pollMessages(std::function<void(uint8_t, uint8_t, const std::string&)> handler) {
+			_messageRepository->drainIncomingMessages([&](const NetworkMessage& msg) {
+				handler(msg.messageType, msg.userId, msg.payload);
+			});
 		}
 	private:
 		void processSendQueue() {
 			std::lock_guard<std::mutex> lock(_queueMutex);
-			while (!_sendQueue.empty()) {
-				const NetworkMessage& message = _sendQueue.front();
+			while (!repository->getOutgoingMessages().empty()) {
+				const NetworkMessage& message = _repository->getOutgoingMessages().front();
 
 				enet_uint32 flags = message.reliable ? ENET_PACKET_FLAG_RELIABLE : 0;
 
@@ -91,7 +91,7 @@ namespace client::networking {
 					enet_peer_send(_peer, message.reliable ? 0 : 1, packet);
 				}
 
-				_sendQueue.pop();
+				_repository.drainOutgoingMessages([](const NetworkMessage&) {});
 			}
 		}
 		void run() {
@@ -108,8 +108,11 @@ namespace client::networking {
 							NetworkMessage inmsg;
 							inmsg.messageType = event.packet->data[0];
 							inmsg.payload = std::string(reinterpret_cast<char*>(event.packet->data + 1), event.packet->dataLength - 1);
+							inmsg.userId = event.packet->data[1]; // Assuming userId is the second byte
 							std::lock_guard<std::mutex> lock(receiveMutex);
-							receiveQueue.push(inmsg);
+
+							_messageRepository->pushIncomingMessage(inmsg);
+							//receiveQueue.push(inmsg);
 						}
 						enet_packet_destroy(event.packet);
 

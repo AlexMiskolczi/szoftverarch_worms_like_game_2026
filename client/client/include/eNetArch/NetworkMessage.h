@@ -12,6 +12,7 @@ namespace client::networking {
 	struct NetworkMessage
 	{
 		uint8_t messageType;
+		uint8_t userId;
 		std::string payload;
 		bool reliable;
 	};
