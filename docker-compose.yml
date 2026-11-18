@@ -30,6 +30,8 @@ services:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_HTTP_PORTS=8080
       - ConnectionStrings__WormsDb=Server=worms-db,1433;Database=WormsDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True
+      - Match__Host=${MATCH_HOST:-127.0.0.1}
+      - Match__Port=${MATCH_PORT:-7777}
 
 volumes:
   mssql_data:

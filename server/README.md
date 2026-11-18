@@ -1,6 +1,6 @@
 # Worms.Server
 
-ASP.NET Core backend a Worms-szerű játékhoz. Rétegzett felépítés (`api` / `services` / `data`), MSSQL, HTTP + később SignalR.
+ASP.NET Core backend a Worms-szerű játékhoz. Rétegzett felépítés (`api` / `services` / `data`), MSSQL, HTTP lobby (challenge long-poll).
 
 ---
 
@@ -20,6 +20,7 @@ A repo gyökeréből:
 cp .env.example .env
 # szerkeszd a .env-et: MSSQL_SA_PASSWORD
 # (min. 8 karakter, nagybetű + kisbetű + szám/szimbólum; ne használj $ jelet)
+# opcionális: MATCH_HOST / MATCH_PORT (lásd „Közös szerver” lent)
 
 docker compose up -d --build
 ```
@@ -29,7 +30,18 @@ docker compose up -d --build
 | Szerver API | http://localhost:5000 |
 | Swagger | http://localhost:5000/swagger |
 
-A kliens `config.json`-jában a szerver URL: `http://localhost:5000` .
+A kliens szerver URL-je egygépes demón: `http://localhost:5000`.
+
+### Közös szerver (több gépről / bárki kihívhat bárkit)
+
+A lobby **egy** futó szerverpéldány memóriájában él. Ha mindenki a saját `docker compose`-át indítja, **nem** látjátok egymás challenge-eit.
+
+1. **Egy** ember (vagy egy VPS) futtatja a szervert.
+2. A többiek **csak a klienst** indítják; a kliens base URL = `http://<szerver-cím>:5000` (nem localhost).
+3. A szerver `.env`-jében állítsátok: `MATCH_HOST=<ugyanaz a cím, amit a kliensek elérnek>` (LAN IP, tunnel hostname, VPS IP). **Ne** írjatok személyes IP-t az `appsettings.json`-be és ne commitoljátok.
+4. Solo / localhost demóra maradhat `MATCH_HOST=127.0.0.1`.
+
+Távoli városokból a házi LAN IP gyakran nem elég — tunnel (ngrok / Cloudflare) vagy VPS kell.
 
 ### Leállítás
 
@@ -43,20 +55,100 @@ docker compose down -v # teljes törléshez
 
 
 
-### Auth végpontok Swaggeren
+### API végpontok (Swagger)
+
+#### Auth
 
 | Metódus | Útvonal | Leírás |
 |---|---|---|
 | `POST` | `/api/auth/register` | regisztráció |
 | `POST` | `/api/auth/login` | belépés |
 
-Példa body:
+Request:
 
 ```json
-{ "username": "test_user", "email": "test_user@worms.local", "password": "test123" }
+{ "username": "alice", "password": "test123" }
 ```
 
+Sikeres válasz (`201` / `200`):
+
+```json
+{ "id": 1, "username": "alice" }
+```
+
+#### Users / Maps
+
+| Metódus | Útvonal | Leírás |
+|---|---|---|
+| `GET` | `/api/users` | userek listája (`id`, `username`) |
+| `GET` | `/api/maps` | pályák (`{ "maps": [ { "id": "default" } ] }`) |
+
+#### Lobby
+
+| Metódus | Útvonal | Leírás |
+|---|---|---|
+| `POST` | `/api/lobby/challenges` | challenge létrehozása; **long-poll** (max ~60s), amíg accept / reject / expire |
+| `GET` | `/api/lobby/challenges?userId={id}` | a usernek szóló **Pending** challenge-ek |
+| `POST` | `/api/lobby/challenges/{challengeId}/accept` | elfogadás |
+| `POST` | `/api/lobby/challenges/{challengeId}/reject` | elutasítás |
+
+Create body:
+
+```json
+{
+  "fromUserId": 1,
+  "toUserId": 2,
+  "mapId": "default",
+  "turnSeconds": 30,
+  "weaponCount": 3
+}
+```
+
+Accept / reject body:
+
+```json
+{ "userId": 2 }
+```
+
+Create / accept / reject válasz példa (accept):
+
+```json
+{
+  "status": "Accepted",
+  "challengeId": "24ea8579-c8b4-4f20-bb5d-38cc2aad7b84",
+  "match": {
+    "matchId": "126f9890-d6a4-4bec-ad38-02ea0b6c9027",
+    "host": "127.0.0.1",
+    "port": 7777
+  }
+}
+```
+
+A `match.host` / `match.port` a `.env` `MATCH_HOST` / `MATCH_PORT` értékéből jön (Docker: `Match__Host` / `Match__Port`). Local default: `127.0.0.1:7777`.
+
+`status` értékei: `Accepted`, `Rejected`, `Expired`. Reject / expire esetén `match` `null`.
+
+Poll válasz példa:
+
+```json
+{
+  "challenges": [
+    {
+      "challengeId": "...",
+      "fromUserId": 1,
+      "mapId": "default",
+      "turnSeconds": 30,
+      "weaponCount": 3,
+      "status": "Pending"
+    }
+  ]
+}
+```
+
+**Teszt flow (Swagger, 2 tab):** Tab A `POST /api/lobby/challenges` (vár) → Tab B `GET .../challenges?userId=2` → Tab B accept vagy reject → Tab A megkapja az eredményt.
+
 ---
+
 
 ## Szerver releváns
 

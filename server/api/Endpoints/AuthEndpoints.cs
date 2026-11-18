@@ -12,12 +12,12 @@ public static class AuthEndpoints
 
         group.MapPost("/register", async (RegisterRequest req, IAuthService auth) =>
         {
-            if (string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrWhiteSpace(req.Email) || string.IsNullOrWhiteSpace(req.Password))
-                return Results.BadRequest("Username, email and password are required.");
+            if (string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrWhiteSpace(req.Password))
+                return Results.BadRequest("Username and password are required.");
 
-            var user = await auth.RegisterAsync(req.Username, req.Email, req.Password);
+            var user = await auth.RegisterAsync(req.Username, req.Password);
             return user is null
-                ? Results.BadRequest("Username or email already taken.")
+                ? Results.BadRequest("Username already taken.")
                 : Results.Created($"/api/users/{user.Id}", ToResponse(user));
         });
 
@@ -29,5 +29,5 @@ public static class AuthEndpoints
     }
 
     private static UserResponse ToResponse(User user) =>
-        new(user.Id, user.Username, user.Email, user.CreatedAt);
+        new(user.Id, user.Username);
 }
