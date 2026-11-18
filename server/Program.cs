@@ -5,14 +5,18 @@ using Worms.Server.Data.Repositories.Implementations;
 using Worms.Server.Data.Repositories.Interfaces;
 using Worms.Server.Services.Implementations;
 using Worms.Server.Services.Interfaces;
+using Worms.Server.Services.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.Configure<MatchOptions>(builder.Configuration.GetSection(MatchOptions.SectionName));
 
 builder.Services.AddDbContext<WormsDbContext>(options => options.UseSqlServer(
     builder.Configuration.GetConnectionString("WormsDb"),
     sql => sql.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(5), errorNumbersToAdd: null)));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddSingleton<ILobbyService, LobbyService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -36,5 +40,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.MapAuthEndpoints();
+app.MapUserEndpoints();
+app.MapLobbyEndpoints();
 
 app.Run();

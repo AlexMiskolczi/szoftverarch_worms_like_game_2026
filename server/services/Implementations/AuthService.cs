@@ -6,11 +6,11 @@ namespace Worms.Server.Services.Implementations;
 
 public class AuthService(IUserRepository users) : IAuthService
 {
-    public async Task<User?> RegisterAsync(string username, string email, string password)
+    public async Task<User?> RegisterAsync(string username, string password)
     {
-        if (await users.ExistsAsync(username, email)) return null;
+        if (await users.ExistsAsync(username)) return null;
 
-        var user = new User { Username = username, Email = email, Password = password };
+        var user = new User { Username = username, Password = password };
         await users.AddAsync(user);
         return user;
     }
