@@ -2,7 +2,7 @@
 #include <string>
 #include <iostream>
 #include <stdio.h>
-#include <httplib.h>
+#include "httplib.h"
 
 namespace client::networking {
 	class HttpRequests
@@ -16,6 +16,6 @@ namespace client::networking {
 		httplib::Client _client;
 
 
-	}
+	};
 
 }

@@ -1,9 +1,9 @@
 #pragma once
-#include "NetworkClient.h"
-#include "AuthService.h"
-
+#include "eNetArch/NetworkClient.h"
+#include "eNetArch/AuthService.h"
 namespace client::networking {
-	AuthService::AuthService(NetworkClient& networkClient) : _networkClient(networkClient) {}
+	AuthService::AuthService(){}
+
 	bool AuthService::login(const std::string& username, const std::string& password) {
 		NetworkMessage msg;
 		msg.messageType = 1;

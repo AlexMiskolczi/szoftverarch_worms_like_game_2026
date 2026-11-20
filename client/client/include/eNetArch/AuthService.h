@@ -5,10 +5,10 @@ namespace client::networking {
 	class AuthService
 	{
 	public:
-		AuthService(NetworkClient& networkClient);
+		AuthService();
 		bool login(const std::string& username, const std::string& password);
 		bool registerUser(const std::string& username, const std::string& password);
 	private:
-		NetworkClient& _networkClient;
+		NetworkClient _networkClient;
 	};
 }
