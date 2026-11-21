@@ -73,6 +73,10 @@ namespace client::views {
         loginButton->setObjectName("loginButton");
         loginButton->setCursor(Qt::PointingHandCursor);
 
+        auto* registerButton = new QPushButton("Register", panel);
+        registerButton->setObjectName("registerButton");
+        registerButton->setCursor(Qt::PointingHandCursor);
+
    
         //Layout
         panelLayout->addWidget(usernameLabel);
@@ -83,6 +87,7 @@ namespace client::views {
         panelLayout->addWidget(error_);
         panelLayout->addSpacing(10);
         panelLayout->addWidget(loginButton);
+        panelLayout->addWidget(registerButton);
 
         // Center panel
         foregroundLayout->addWidget(panel, 0, Qt::AlignHCenter);
@@ -121,6 +126,18 @@ namespace client::views {
         );
 
         connect(
+            registerButton,
+            &QPushButton::clicked,
+            this,
+            [this]() {
+                emit registerRequested(
+                    username_->text(),
+                    password_->text()
+                );
+            }
+        );
+
+        connect(
             password_,
             &QLineEdit::returnPressed,
             loginButton,
@@ -140,7 +157,8 @@ namespace client::views {
         username_->setFocus();
     }
 
-    void LoginView::showError(const QString& message) {
+    void LoginView::showMessage(const QString& message, const QColor& color) {
+        error_->setStyleSheet(QString("color: %1").arg(color.name()));
         error_->setText(message);
     }
 

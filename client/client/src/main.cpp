@@ -30,7 +30,7 @@ int main(int argc, char* argv[])
 
     window::MainWindow window;
     controllers::AppController controller(&window);
-    controllers::GameController gameController(&window);
+    controllers::GameController gameController(&window, controller);
     
     window.show();
 

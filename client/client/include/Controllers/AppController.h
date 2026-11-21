@@ -2,6 +2,8 @@
 #include "Views/ViewTypes.h"
 #include <QObject>
 #include <QString>
+#include "Repositories/HttpRepository.h"
+#include "QColor"
 
 namespace client::window {
     class MainWindow;
@@ -17,17 +19,26 @@ namespace client::controllers {
 
     signals:
         void navigateRequested(views::ViewId target);
-        void loginError(const QString& errorMsg);
+        void loginViewErrorMessage(const QString& errorMsg, const QColor& color = QColor(Qt::red));
+        void loginViewSuccessMessage(const QString& errorMsg, const QColor& color = QColor(Qt::green));
+        void challengeViewErrorMessage(const QString& errorMsg, const QColor& color = QColor(Qt::red));
         void loginSuccess();
+        void setListItemsMatchSetup(const std::vector<std::pair<int32_t, std::string>>& items);
+        void setDropdownItemsMatchSetup(const std::vector<std::string>& items);
+        void startMatch(const std::string& host, unsigned int port);
 
     public slots:
         void login(QString username, QString password);
+        void reg(QString username, QString password);
         void startGame();
         void logout();
         void backToMainMenu();
 
+
     private:
         window::MainWindow* window_;
         QString username_;
+        int32_t _userId;
+        repositories::HttpRepository _httpRepository;
     };
 }

@@ -1,5 +1,6 @@
 #include "Controllers/GameController.h"
 
+#include "Controllers/AppController.h"
 #include "Model/Event/EventTypes.h"
 #include "Window/MainWindow.h"
 #include "Views/LoginView.h"
@@ -8,7 +9,8 @@
 
 
 namespace client::controllers {
-    GameController::GameController(window::MainWindow* window, QObject* parent) : QObject(parent), _window(window), _renderState(std::make_shared<dto::RenderState>()) {
+    GameController::GameController(window::MainWindow* window, AppController& appController,  QObject* parent) :
+    QObject(parent), _window(window), _renderState(std::make_shared<dto::RenderState>()), _appController(appController) {
         connect(
             _window->openGLView(),
             &views::OpenGLView::resumeGame,
@@ -91,8 +93,8 @@ namespace client::controllers {
         _window->openGLView()->setRenderState(_renderState);
 
         connect(
-            _window->mainMenuView(),
-            &views::MainMenuView::startGame,
+            &appController,
+            &AppController::startMatch,
             this,
             &GameController::startGame
         );
@@ -111,9 +113,12 @@ namespace client::controllers {
         _gamePaused = false;
         _gameModel->stop();
         _gameModel.reset();
+        _gameNetworkClient->disconnect();
+        _gameNetworkClient.reset();
     }
 
-    void GameController::startGame() {
+    void GameController::startGame(const std::string& host, unsigned int port) {
+        _gameNetworkClient = std::make_unique<networking::NetworkClient>(host, port);
         _gameModel = std::make_unique<model::GameModel>();
         _renderState->store(nullptr, std::memory_order::release);
         _gameModel->setRenderState(_renderState);

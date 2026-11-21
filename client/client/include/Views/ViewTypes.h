@@ -4,7 +4,8 @@ namespace client::views {
 	enum class ViewId {
 		Login,
 		MainMenu,
-		Game
+		Game,
+		MatchSetup
 	};
 
 	enum class OverlayId {

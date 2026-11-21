@@ -8,6 +8,7 @@
         <file alias="images/weapon_projectile.png">assets/pictures/weapon_projectile.png</file>
         <file alias="images/terain.png">assets/pictures/terain.png</file>
 		<file alias="styles/login.qss">assets/styles/login.qss</file>
+        <file alias="styles/match_setup.qss">assets/styles/match_setup.qss</file>
 		<file alias="styles/pause_overlay.qss">assets/styles/pause_overlay.qss</file>
 		<file alias="styles/main_menu.qss">assets/styles/main_menu.qss</file>
         <file alias="shaders/vertex.vert">assets/shaders/vertex.vert</file>

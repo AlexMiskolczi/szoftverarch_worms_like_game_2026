@@ -19,6 +19,7 @@ find_package(Qt6 CONFIG REQUIRED COMPONENTS
 )
 find_package(cpr CONFIG REQUIRED)
 find_package(unofficial-enet CONFIG REQUIRED)
+find_package(nlohmann_json 3.12.0 REQUIRED)
 
 file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
@@ -54,6 +55,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::OpenGLWidgets
     cpr::cpr
     unofficial::enet::enet
+    nlohmann_json::nlohmann_json
     $<$<PLATFORM_ID:Windows>:ws2_32>
     $<$<PLATFORM_ID:Windows>:winmm>
 )
