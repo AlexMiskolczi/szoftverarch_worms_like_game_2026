@@ -65,7 +65,7 @@ namespace client::model {
                 std::visit([&](const auto& event) {
                     using T = std::decay_t<decltype(event)>;
                     auto sender = _eventReactor.sender();
-                        sender.post(event);
+                        sender.post(event, events::EventOrigin::NETWORK);
                     },
                     nEvent
                 );
@@ -91,23 +91,21 @@ namespace client::model {
         _spawnHitFieldSubscription.reset();
         _destroyEntitySubscription.reset();
         _initialStateSubscription.reset();
+        _outgoingSubscriptions.clear();
     }
 
     void GameModel::initEventListeners() {
+        _eventReactor.bindToCurrentThread();
+
         //events:
         // --- KIMENŐ HÁLÓZATI ÜZENETEK (Reactor -> MessageRepository) ---
         _outgoingSubscriptions.clear();
-
-        auto forwardOutgoing = [this](const auto& event) {
-            if (!_isProcessingNetworkEvent) {
+        auto forwardOutgoing = [this](const auto& event, events::EventOrigin origin) {
+            if (origin == events::EventOrigin::INTERNAL) {
                 _networkClient.repository.pushOutgoingMessage(event);
-                //*
-                // TODO: notifies the reactor??????
-                // *
-
-
             }
-            };
+        };
+
         _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::SpawnProjectileEvent>(forwardOutgoing));
         _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::SpawnHitFieldEvent>(forwardOutgoing));
         _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::DestroyEntityEvent>(forwardOutgoing));
@@ -120,9 +118,6 @@ namespace client::model {
         _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::EndRoundEvent>(forwardOutgoing));
         _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::EndGameEvent>(forwardOutgoing));
         _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::InitEvent>(forwardOutgoing));
-
-       
-        _eventReactor.bindToCurrentThread();
 
         _spawnHitFieldSubscription.reset();
         _spawnHitFieldSubscription = _eventReactor.subscribe<events::SpawnHitFieldEvent>(
@@ -257,7 +252,7 @@ namespace client::model {
         _entities.emplace(event.opponentEntityId, std::move(wormEntityOpponent));
 
         _initDone = true;
-        _networkClient.repository.pushOutgoingMessages({events::ReadyEvent{_playerId}});
+        _networkClient.repository.pushOutgoingMessage({events::ReadyEvent{_playerId}});
     }
 
 

@@ -21,8 +21,8 @@ int main(int argc, char* argv[])
     if (enet_initialize() != 0) {
         return EXIT_FAILURE;
     }
-    client::networking::LocalTestServer testServer(8080);
-    testServer.start();
+    // client::networking::LocalTestServer testServer(8080);
+    // testServer.start();
     OutputDebugStringA("localserver");
     QSurfaceFormat format;
     format.setVersion(3, 3);
@@ -40,7 +40,7 @@ int main(int argc, char* argv[])
     window.show();
 
     const int result = app.exec();
-    testServer.stop();
+    // testServer.stop();
     enet_deinitialize();
 
     return result;

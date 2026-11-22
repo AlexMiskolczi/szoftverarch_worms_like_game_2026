@@ -62,11 +62,8 @@ namespace client::model {
 		void stop();
 
 	private:
-		// GameModel.h (private szekció):
+		event::EventReactor _eventReactor;
 		std::vector<decltype(_eventReactor.subscribe<events::ReadyEvent>([](const auto&) {})) > _outgoingSubscriptions;
-		bool _isProcessingNetworkEvent = false;
-
-
 		uint32_t _playerId;
 		networking::NetworkClient& _networkClient;
 		std::thread _gameThread;
@@ -76,7 +73,6 @@ namespace client::model {
 		bool _initDone = false;
 		std::unique_ptr<camera::Camera> _camera = nullptr;
 		std::vector<glm::vec2> _terrainPoints;
-		event::EventReactor _eventReactor;
 		std::map<entities::Entity::EntityId, std::unique_ptr<entities::Entity>> _entities;
 		uint64_t _nextItemid = 10;
 		entities::Entity::EntityId _nextEntityId = 2;
