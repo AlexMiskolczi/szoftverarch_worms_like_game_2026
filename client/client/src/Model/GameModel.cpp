@@ -51,10 +51,18 @@ namespace client::model {
     auto lastTime = Clock::now();
         initEventListeners();
         while (_running.load()) {
+			// Poll incoming messages from the network client and push them to the event reactor
+            //*
+			// MessageRepository::pullIncomingMessages() returns a vector of NetworkEvent objects, which we can then process and post to the event reactor.
+			// and its iteration drains the incoming queue in the MessageRepository, so we don't have to worry about processing the same message multiple times.
+            // **
 
-            auto networkEvents = _networkClient.repository.pullIncomingMessages();
-            for (const auto& nEvent: networkEvents) {
+			std::vector<model::events::NetworkEvent> IncomingNetworkEvents = _networkClient.repository.pullIncomingMessages();
+
+			// Process the network events and post them to the event reactor
+            for (const auto& nEvent: IncomingNetworkEvents) {
                 std::visit([&](const auto& event) {
+                    using T = std::decay_t<decltype(event)>;
                     auto sender = _eventReactor.sender();
                         sender.post(event);
                     },
@@ -62,9 +70,11 @@ namespace client::model {
                 );
             }
 
+
             auto currentTime = Clock::now();
             float dt = std::chrono::duration<float>(currentTime - lastTime).count();
             lastTime = currentTime;
+
 
             updateWeaponStates(dt);
             _eventReactor.handleEvents();
@@ -82,6 +92,34 @@ namespace client::model {
     }
 
     void GameModel::initEventListeners() {
+        //events:
+        // --- KIMENŐ HÁLÓZATI ÜZENETEK (Reactor -> MessageRepository) ---
+        _outgoingSubscriptions.clear();
+
+        auto forwardOutgoing = [this](const auto& event) {
+            if (!_isProcessingNetworkEvent) {
+                _networkClient.repository.pushOutgoingMessage(event);
+                //*
+                // TODO: notifies the reactor??????
+                // *
+
+
+            }
+            };
+        _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::SpawnProjectileEvent>(forwardOutgoing));
+        _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::SpawnHitFieldEvent>(forwardOutgoing));
+        _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::DestroyEntityEvent>(forwardOutgoing));
+        _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::SpawnWeaponEvent>(forwardOutgoing));
+        _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::PlayerEntitySnapshotEvent>(forwardOutgoing));
+        _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::WeaponPickupEvent>(forwardOutgoing));
+        _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::CharacterSelectedEvent>(forwardOutgoing));
+        _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::ReadyEvent>(forwardOutgoing));
+        _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::StartRoundEvent>(forwardOutgoing));
+        _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::EndRoundEvent>(forwardOutgoing));
+        _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::EndGameEvent>(forwardOutgoing));
+        _outgoingSubscriptions.push_back(_eventReactor.subscribe<events::InitEvent>(forwardOutgoing));
+
+       
         _eventReactor.bindToCurrentThread();
         for (auto& entity: _entities | std::views::values) {
             if (auto* inputHandler = entity->getComponent<entities::components::InputHandlerComponent>()) {

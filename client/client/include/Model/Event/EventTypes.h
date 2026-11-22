@@ -1,7 +1,8 @@
 #pragma once
 #include <cstdint>
 #include <glm/glm.hpp>
-
+#include <stdio.h>
+#include <variant>
 namespace client::model::events {
 
     enum class Key: uint32_t {
@@ -96,7 +97,14 @@ namespace client::model::events {
     struct EndGameEvent {
         bool win;
     };
-
+    struct InitEvent {
+        uint64_t playerEntityId;
+        uint32_t playerCharacterIndex;
+        glm::vec2 playerPosition;
+        uint64_t opponentEntityId;
+        uint32_t opponentCharacterIndex;
+        glm::vec2 opponentPosition;
+    };
 
     using NetworkEvent = std::variant<
         SpawnProjectileEvent,
@@ -109,7 +117,8 @@ namespace client::model::events {
         ReadyEvent,
         StartRoundEvent,
         EndRoundEvent,
-        EndGameEvent
+        EndGameEvent,
+		InitEvent
     >;
 
 
