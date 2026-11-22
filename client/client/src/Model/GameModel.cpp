@@ -7,6 +7,7 @@
 #include <qimage.h>
 #include <set>
 
+#include "eNetArch/NetworkClient.h"
 #include "Model/Alg/Chaikin.h"
 #include "Model/Entities/Components/Animation/PlayerAnimationComponent.h"
 #include "Model/Entities/Components/Animation/ProjectileAnimationComponent.h"
@@ -20,7 +21,7 @@
 #include "Model/Entities/Components/Physics/ProjectilePhysicsComponent.h"
 
 namespace client::model {
-    GameModel::GameModel() {
+    GameModel::GameModel(networking::NetworkClient& networkClient): _networkClient(networkClient) {
         _renderableFactory = std::make_unique<entities::components::RenderableComponentFactory>();
         _collisionHandler = std::make_unique<systems::CollisionHandler>();
     }
@@ -50,6 +51,17 @@ namespace client::model {
     auto lastTime = Clock::now();
         initEventListeners();
         while (_running.load()) {
+
+            auto networkEvents = _networkClient.repository.pullIncomingMessages();
+            for (const auto& nEvent: networkEvents) {
+                std::visit([&](const auto& event) {
+                    auto sender = _eventReactor.sender();
+                        sender.post(event);
+                    },
+                    nEvent
+                );
+            }
+
             auto currentTime = Clock::now();
             float dt = std::chrono::duration<float>(currentTime - lastTime).count();
             lastTime = currentTime;

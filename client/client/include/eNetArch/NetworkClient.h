@@ -5,6 +5,8 @@ namespace client::networking {
 	class NetworkClient
 	{
 	public:
+		MessageRepository repository;
+
 		NetworkClient() = default;
 		NetworkClient(const std::string& host, uint16_t port);
 		~NetworkClient();
@@ -19,7 +21,6 @@ namespace client::networking {
 		ENetPeer* _peer;
 		std::atomic<bool> running;
 		std::thread networkThread;
-		MessageRepository repository;
 		//std::queue<NetworkMessage> sendQueue;
 		//std::queue<NetworkMessage> receiveQueue;
 		std::function<void(uint8_t, uint8_t, const std::string&)> _messageHandler;

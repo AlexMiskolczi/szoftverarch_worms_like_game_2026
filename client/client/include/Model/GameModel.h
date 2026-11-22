@@ -17,6 +17,10 @@
 #include "Event/EventTypes.h"
 
 
+namespace client::networking {
+	class NetworkClient;
+}
+
 namespace client::model {
 	namespace events {
 		struct SpawnProjectileEvent;
@@ -44,7 +48,7 @@ namespace client::model {
 
 	class GameModel {
 	public:
-		explicit GameModel();
+		explicit GameModel(networking::NetworkClient& networkClient);
 		~GameModel() = default;
 
 		event::EventReactor::Sender getEventSender() const;
@@ -57,6 +61,7 @@ namespace client::model {
 		void stop();
 
 	private:
+		networking::NetworkClient& _networkClient;
 		std::thread _gameThread;
 		std::atomic<bool> _running = true;
 		float _width;

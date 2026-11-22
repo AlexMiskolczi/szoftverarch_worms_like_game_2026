@@ -119,7 +119,7 @@ namespace client::controllers {
 
     void GameController::startGame(const std::string& host, unsigned int port) {
         _gameNetworkClient = std::make_unique<networking::NetworkClient>(host, port);
-        _gameModel = std::make_unique<model::GameModel>();
+        _gameModel = std::make_unique<model::GameModel>(*_gameNetworkClient);
         _renderState->store(nullptr, std::memory_order::release);
         _gameModel->setRenderState(_renderState);
         auto assetsToStoreOnGPU = _gameModel->init();
