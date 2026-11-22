@@ -5,7 +5,8 @@ namespace client::views {
 		Login,
 		MainMenu,
 		Game,
-		MatchSetup
+		MatchSetup,
+		CharacterSelection
 	};
 
 	enum class OverlayId {

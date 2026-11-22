@@ -2,6 +2,7 @@
 
 #include "Controllers/AppController.h"
 #include "Model/Event/EventTypes.h"
+#include "Views/CharacterSelectionView.h"
 #include "Window/MainWindow.h"
 #include "Views/LoginView.h"
 #include "Views/OpenGLView.h"
@@ -11,6 +12,20 @@
 namespace client::controllers {
     GameController::GameController(window::MainWindow* window, AppController& appController,  QObject* parent) :
     QObject(parent), _window(window), _renderState(std::make_shared<dto::RenderState>()), _appController(appController) {
+        connect(
+             this,
+             &GameController::navigateRequested,
+             _window,
+             &window::MainWindow::navigateTo
+         );
+
+        connect(
+            _window->characterSelectionView(),
+            &views::CharacterSelectionView::characterSelected,
+            this,
+            &GameController::characterSelected
+        );
+
         connect(
             _window->openGLView(),
             &views::OpenGLView::resumeGame,
@@ -119,7 +134,8 @@ namespace client::controllers {
 
     void GameController::startGame(const std::string& host, unsigned int port) {
         _gameNetworkClient = std::make_unique<networking::NetworkClient>(host, port);
-        _gameModel = std::make_unique<model::GameModel>(*_gameNetworkClient);
+        emit navigateRequested(views::ViewId::CharacterSelection);
+        _gameModel = std::make_unique<model::GameModel>(*_gameNetworkClient, _appController.getUserId());
         _renderState->store(nullptr, std::memory_order::release);
         _gameModel->setRenderState(_renderState);
         auto assetsToStoreOnGPU = _gameModel->init();
@@ -140,7 +156,6 @@ namespace client::controllers {
                 eventSender.post(model::events::KeyEvent{
                     .key = model::events::Key::KEY_A,
                     .pressed = true,
-                    .fromOpponent = false
                 });
                 break;
             }
@@ -148,7 +163,6 @@ namespace client::controllers {
                 eventSender.post(model::events::KeyEvent{
                     .key = model::events::Key::KEY_D,
                     .pressed = true,
-                    .fromOpponent = false
                 });
                 break;
             }
@@ -156,7 +170,6 @@ namespace client::controllers {
                 eventSender.post(model::events::KeyEvent{
                     .key = model::events::Key::KEY_W,
                     .pressed = true,
-                    .fromOpponent = false
                 });
                 break;
             }
@@ -164,45 +177,9 @@ namespace client::controllers {
                 eventSender.post(model::events::KeyEvent{
                     .key = model::events::Key::KEY_S,
                     .pressed = true,
-                    .fromOpponent = false
                 });
                 break;
             }
-
-
-            case Qt::Key_Left: {
-                eventSender.post(model::events::KeyEvent{
-                    .key = model::events::Key::KEY_A,
-                    .pressed = true,
-                    .fromOpponent = true
-                });
-                break;
-            }
-            case Qt::Key_Right: {
-                eventSender.post(model::events::KeyEvent{
-                    .key = model::events::Key::KEY_D,
-                    .pressed = true,
-                    .fromOpponent = true
-                });
-                break;
-            }
-            case Qt::Key_Up: {
-                eventSender.post(model::events::KeyEvent{
-                    .key = model::events::Key::KEY_W,
-                    .pressed = true,
-                    .fromOpponent = true
-                });
-                break;
-            }
-            case Qt::Key_Down: {
-                eventSender.post(model::events::KeyEvent{
-                    .key = model::events::Key::KEY_S,
-                    .pressed = true,
-                    .fromOpponent = true
-                });
-                break;
-            }
-
             default: break;
         }
     }
@@ -219,7 +196,6 @@ namespace client::controllers {
                 eventSender.post(model::events::KeyEvent{
                     .key = model::events::Key::KEY_A,
                     .pressed = false,
-                    .fromOpponent = false
                 });
                 break;
             }
@@ -227,7 +203,6 @@ namespace client::controllers {
                 eventSender.post(model::events::KeyEvent{
                     .key = model::events::Key::KEY_D,
                     .pressed = false,
-                    .fromOpponent = false
                 });
                 break;
             }
@@ -235,7 +210,6 @@ namespace client::controllers {
                 eventSender.post(model::events::KeyEvent{
                     .key = model::events::Key::KEY_W,
                     .pressed = false,
-                    .fromOpponent = false
                 });
                 break;
             }
@@ -243,44 +217,9 @@ namespace client::controllers {
                 eventSender.post(model::events::KeyEvent{
                     .key = model::events::Key::KEY_S,
                     .pressed = false,
-                    .fromOpponent = false
                 });
                 break;
             }
-
-            case Qt::Key_Left: {
-                eventSender.post(model::events::KeyEvent{
-                    .key = model::events::Key::KEY_A,
-                    .pressed = false,
-                    .fromOpponent = true
-                });
-                break;
-            }
-            case Qt::Key_Right: {
-                eventSender.post(model::events::KeyEvent{
-                    .key = model::events::Key::KEY_D,
-                    .pressed = false,
-                    .fromOpponent = true
-                });
-                break;
-            }
-            case Qt::Key_Up: {
-                eventSender.post(model::events::KeyEvent{
-                    .key = model::events::Key::KEY_W,
-                    .pressed = false,
-                    .fromOpponent = true
-                });
-                break;
-            }
-            case Qt::Key_Down: {
-                eventSender.post(model::events::KeyEvent{
-                    .key = model::events::Key::KEY_S,
-                    .pressed = false,
-                    .fromOpponent = true
-                });
-                break;
-            }
-
             case Qt::Key_Escape: {
                 if (!_gamePaused) {
                     emit showOverlayRequested(views::OverlayId::Pause);
@@ -291,9 +230,34 @@ namespace client::controllers {
                 _gamePaused = !_gamePaused;
                 break;
             }
+            case Qt::Key_I: {
+                model::events::InitEvent test {
+                    .playerEntityId = 10,
+                    .playerCharacterIndex = 2,
+                    .playerPosition = {5,5},
+                    .opponentEntityId = 500000,
+                    .opponentCharacterIndex = 1,
+                    .opponentPosition = {-5, 5}
+                };
+
+                eventSender.post(test);
+                break;
+            }
 
             default: break;
         }
+    }
+
+    void GameController::characterSelected(uint32_t characterId, float speed, float jumpSpeed, float health) {
+        auto event = model::events::CharacterSelectedEvent {
+            .characterIndex = characterId,
+            .speed = speed,
+            .jumpSpeed = jumpSpeed,
+            .health = health
+        };
+
+        _gameNetworkClient->repository.pushOutgoingMessages({event});
+        emit navigateRequested(views::ViewId::Game);
     }
 
     void GameController::handleMousePressed(Qt::MouseButton button,glm::vec2 mousePosition, glm::vec2 viewportSize) {
@@ -329,7 +293,6 @@ namespace client::controllers {
                 eventSender.post(model::events::MouseEvent{
                     .button = model::events::MouseButton::MOUSE_LEFT,
                     .point = pixelToWorld(mousePosition),
-                    .fromOpponent = false
                 });
                 break;
             }

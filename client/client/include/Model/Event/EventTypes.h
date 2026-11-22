@@ -20,13 +20,11 @@ namespace client::model::events {
     struct KeyEvent {
         Key key;
         bool pressed;
-        bool fromOpponent;
     };
 
     struct MouseEvent {
         MouseButton button;
         glm::vec2 point;
-        bool fromOpponent;
     };
 
 
@@ -55,6 +53,15 @@ namespace client::model::events {
         glm::vec2 position;
         uint32_t weaponId;
         uint64_t entityId;
+    };
+
+    struct InitEvent {
+        uint64_t playerEntityId;
+        uint32_t playerCharacterIndex;
+        glm::vec2 playerPosition;
+        uint64_t opponentEntityId;
+        uint32_t opponentCharacterIndex;
+        glm::vec2 opponentPosition;
     };
 
     struct PlayerEntitySnapshotEvent {
