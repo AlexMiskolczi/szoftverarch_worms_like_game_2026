@@ -10,9 +10,11 @@
 #include "eNetArch/NetworkClient.h"
 #include "model/Event/EventTypes.h"
 #include "EventSerializer/EventSerializer.h"
+
 namespace client::networking {
 	NetworkClient::~NetworkClient() {
-		disconnect();
+		if (running)
+			disconnect();
 	}
 	NetworkClient::NetworkClient(const std::string& host, uint16_t port)
 	{
@@ -45,7 +47,9 @@ namespace client::networking {
 		return true;
 	}
 	void NetworkClient::disconnect() {
-		if (!running) return; running = false;
+		if (!running) return;
+
+		running = false;
 
 		if(networkThread.joinable()) {
 			networkThread.join();
