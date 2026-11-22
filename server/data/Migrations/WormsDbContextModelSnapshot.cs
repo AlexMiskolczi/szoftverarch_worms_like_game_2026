@@ -21,6 +21,37 @@ namespace Worms.Server.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Worms.Server.Data.Entities.Map", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ControlPointsJson")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<float>("Height")
+                        .HasColumnType("real");
+
+                    b.Property<float>("Width")
+                        .HasColumnType("real");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Maps");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "default",
+                            ControlPointsJson = "[{\"x\":0,\"y\":1},{\"x\":-4,\"y\":1},{\"x\":4,\"y\":1}]",
+                            Height = 20f,
+                            Width = 20f
+                        });
+                });
+
             modelBuilder.Entity("Worms.Server.Data.Entities.User", b =>
                 {
                     b.Property<int>("Id")

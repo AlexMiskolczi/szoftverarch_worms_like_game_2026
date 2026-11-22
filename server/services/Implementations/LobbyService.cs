@@ -7,26 +7,8 @@ namespace Worms.Server.Services.Implementations;
 
 public class LobbyService(IOptions<MatchOptions> matchOptions) : ILobbyService
 {
-    private static readonly MapInfo[] Maps =
-    [
-        new MapInfo
-        {
-            Id = "default",
-            Width = 20f,
-            Height = 20f,
-            ControlPoints =
-            [
-                new ControlPoint { X = 0f, Y = 1f },
-                new ControlPoint { X = -4f, Y = 1f },
-                new ControlPoint { X = 4f, Y = 1f }
-            ]
-        }
-    ];
-
     private readonly ConcurrentDictionary<Guid, Challenge> _challenges = new();
     private readonly MatchOptions _match = matchOptions.Value;
-
-    public IReadOnlyList<MapInfo> GetMaps() => Maps;
 
     public async Task<ChallengeResult> CreateAndWaitAsync(
         int fromUserId,

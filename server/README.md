@@ -82,9 +82,10 @@ Sikeres válasz (`201` / `200`):
 | Metódus | Útvonal | Leírás |
 |---|---|---|
 | `GET` | `/api/users` | userek listája (`id`, `username`) |
-| `GET` | `/api/maps` | pályák: `id`, `width`, `height`, `controlPoints[]` (hardcoded; DB később) |
+| `GET` | `/api/maps` | pályák a DB-ből: `id`, `width`, `height`, `controlPoints[]` |
+| `POST` | `/api/maps` | map upsert (create/update) ugyanazzal a sémával; közös MSSQL |
 
-Példa:
+GET példa:
 
 ```json
 {
@@ -98,6 +99,8 @@ Példa:
   ]
 }
 ```
+
+POST body = egy map objektum (`id`, `width`, `height`, `controlPoints`); válasz `201` (új) vagy `200` (update).
 
 Accept után a kliensek ENet-tel kapcsolódnak a `match.host`:`match.port`-ra. A szerver `MatchTransport` fogadja a `NetworkEvent` bájtokat (kliens `EventSerializer` framing), `ActiveMatchService` kezeli Init / Ready / StartRound / relay / EndGame.
 

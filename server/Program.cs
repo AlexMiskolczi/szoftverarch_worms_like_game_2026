@@ -16,6 +16,7 @@ builder.Services.AddDbContext<WormsDbContext>(options => options.UseSqlServer(
     builder.Configuration.GetConnectionString("WormsDb"),
     sql => sql.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(5), errorNumbersToAdd: null)));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IMapRepository, MapRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ILobbyService, LobbyService>();
 builder.Services.AddSingleton<InitialMatchStateBuilder>();
@@ -49,6 +50,7 @@ using (var scope = app.Services.CreateScope())
 
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
+app.MapMapEndpoints();
 app.MapLobbyEndpoints();
 
 app.Run();
