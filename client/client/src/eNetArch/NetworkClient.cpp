@@ -27,7 +27,6 @@ namespace client::networking {
 		_client = enet_host_create(nullptr,1,2,0,0);
 		if (_client == nullptr) {
 			std::cerr << "Failed to create ENet client." << std::endl;
-			//enet_deinitialize();
 			return false;
 		}
 		ENetAddress address;
@@ -39,7 +38,6 @@ namespace client::networking {
 		if (_peer == nullptr) {
 			std::cerr << "Failed to connect to server." << std::endl;
 			enet_host_destroy(_client);
-		//	enet_deinitialize();
 			return false;
 		}
 		running = true;
@@ -60,24 +58,37 @@ namespace client::networking {
 			enet_host_destroy(_client);
 			_client = nullptr;
 		}
-	//	enet_deinitialize();
 	}
-	
+
 	void NetworkClient::processSendQueue() {
-	//	std::lock_guard<std::mutex> lock(_queueMutex);
-		while (!repository.getOutgoingMessages().empty()) {
-			std::vector<uint8_t> buffer;
-			const model::events::NetworkEvent& message = repository.getOutgoingMessages().front();
-			std::vector<uint8_t> bytes = serializeEvent(message);
-			ENetPacket* packet = enet_packet_create(bytes.data(), bytes.size(), ENET_PACKET_FLAG_RELIABLE);
-			enet_peer_send(_peer, 0, packet);
 
+		if (!_peer ||
+			_peer->state != ENET_PEER_STATE_CONNECTED) {
+			return;
+			}
 
-			repository.PopOutgoingMessage();
+		while (auto message = repository.popOutgoingMessage()) {
+
+			auto bytes = serializeEvent(*message);
+
+			ENetPacket* packet = enet_packet_create(
+				bytes.data(),
+				bytes.size(),
+				ENET_PACKET_FLAG_RELIABLE
+			);
+
+			if (!packet) {
+				std::cerr << "Failed to create packet\n";
+				continue;
+			}
+
+			if (enet_peer_send(_peer, 0, packet) != 0) {
+				std::cerr << "Failed to send packet\n";
+				enet_packet_destroy(packet);
+			}
 		}
-		//define host
-	//	enet_host_flush(host);
 	}
+
 	void NetworkClient::run() {
 		ENetEvent event;
 		while (running) {

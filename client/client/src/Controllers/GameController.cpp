@@ -256,7 +256,7 @@ namespace client::controllers {
             .health = health
         };
 
-        _gameNetworkClient->repository.pushOutgoingMessage({event});
+        _gameNetworkClient->repository.pushOutgoingMessage(event);
         emit navigateRequested(views::ViewId::Game);
     }
 
