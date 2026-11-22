@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Worms.Server.Data.Repositories.Interfaces;
 using Worms.Server.Services.Interfaces;
 using Worms.Server.Services.Models;
 using Worms.Server.Services.Models.Network;
@@ -8,7 +9,7 @@ namespace Worms.Server.Services.Implementations;
 /// <summary>In-memory match state: peer slots, Init/Ready/turn flow, relay, EndGame.</summary>
 public sealed class ActiveMatchService(
     IServiceProvider services,
-    ILobbyService lobby,
+    IServiceScopeFactory scopeFactory,
     InitialMatchStateBuilder stateBuilder) : IActiveMatchService
 {
     private readonly ConcurrentDictionary<string, ActiveMatch> _matches = new();
@@ -155,8 +156,10 @@ public sealed class ActiveMatchService(
         if (match.PlayerASelection is null || match.PlayerBSelection is null)
             return;
 
-        var map = lobby.GetMaps().FirstOrDefault(m => m.Id == match.MapId)
-                  ?? lobby.GetMaps().First();
+        var map = ResolveMap(match.MapId);
+        if (map is null)
+            return;
+
         var built = stateBuilder.Build(match, map);
 
         match.PlayerAEntityId = built.PlayerAEntityId;
@@ -226,6 +229,15 @@ public sealed class ActiveMatchService(
         var deadIsA = match.PlayerAEntityId == snap.EntityId;
         Transport.SendTo(match.PlayerAUserId, new EndGameEvent(Win: !deadIsA));
         Transport.SendTo(match.PlayerBUserId, new EndGameEvent(Win: deadIsA));
+    }
+
+    /// <summary>Loads map metadata from the DB (scoped repo) for Init/weapons.</summary>
+    private MapInfo? ResolveMap(string mapId)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var maps = scope.ServiceProvider.GetRequiredService<IMapRepository>();
+        return maps.GetByIdAsync(mapId).GetAwaiter().GetResult()
+               ?? maps.GetByIdAsync("default").GetAwaiter().GetResult();
     }
 
     /// <summary>Forwards gameplay events from the active player to the opponent.</summary>
