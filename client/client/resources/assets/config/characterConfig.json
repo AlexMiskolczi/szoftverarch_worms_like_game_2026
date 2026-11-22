@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "speed": 10.0,
+    "jumpSpeed": 5.0,
+    "health": 150,
+    "spriteSheet": ":/images/worm_blue.png",
+    "preview": ":/images/worm_blue_preview.png"
+  },
+  {
+    "id": 2,
+    "speed": 5.0,
+    "jumpSpeed": 10.0,
+    "health": 200,
+    "spriteSheet": ":/images/worm_red.png",
+    "preview": ":/images/worm_red_preview.png"
+  }
+]

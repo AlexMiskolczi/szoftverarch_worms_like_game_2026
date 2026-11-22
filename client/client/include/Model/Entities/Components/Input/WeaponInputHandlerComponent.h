@@ -9,9 +9,8 @@ namespace client::model::entities::components {
     public:
         WeaponInputHandlerComponent(
             Entity& entity,
-            const event::EventReactor& reactor,
-            bool opponent = false
-        ): _entity{entity}, _opponent {opponent}, _eventSender(reactor.sender()) {}
+            const event::EventReactor& reactor
+        ): _entity{entity}, _eventSender(reactor.sender()) {}
 
         ~WeaponInputHandlerComponent() override = default;
 
@@ -21,7 +20,6 @@ namespace client::model::entities::components {
 
     private:
         Entity& _entity;
-        bool _opponent;
         event::EventReactor::Sender _eventSender;
     };
 

@@ -1,15 +1,12 @@
 #include "Model/Entities/Components/Input/PlayerInputHandlerComponent.h"
 
 namespace client::model::entities::components {
-    PlayerInputHandlerComponent::PlayerInputHandlerComponent(MovementComponent &movementComponent, bool opponent):
-    _movementComponent(movementComponent), _opponent(opponent) {}
+    PlayerInputHandlerComponent::PlayerInputHandlerComponent(MovementComponent &movementComponent): InputHandlerComponent(),
+    _movementComponent(movementComponent) {}
 
     PlayerInputHandlerComponent::~PlayerInputHandlerComponent() {}
 
     void PlayerInputHandlerComponent::handleKeyEvent(const events::KeyEvent &keyEvent) {
-        if (keyEvent.fromOpponent != _opponent)
-            return;
-
         //This needs to be normalized before use
         auto direction = _movementComponent.getDirection();
 
@@ -34,6 +31,7 @@ namespace client::model::entities::components {
                 direction.y -= toAdd;
                 break;
             };
+            default: break;
         }
 
         _movementComponent.setDirection(direction);

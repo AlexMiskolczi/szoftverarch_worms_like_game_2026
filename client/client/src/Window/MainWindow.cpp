@@ -7,6 +7,7 @@
 #include "Views/OpenGLView.h"
 #include "Views/MainMenuView.h"
 #include <QStackedWidget>
+#include "Views/CharacterSelectionView.h"
 
 
 namespace client::window {
@@ -16,10 +17,12 @@ namespace client::window {
         _openGL = new views::OpenGLView(_pages);
         _mainMenu = new views::MainMenuView(_pages);
         _matchSetup = new views::MatchSetupView(_pages);
+        _characterSelection = new views::CharacterSelectionView(_pages);
         _pages->addWidget(_login);
         _pages->addWidget(_openGL);
         _pages->addWidget(_mainMenu);
         _pages->addWidget(_matchSetup);
+        _pages->addWidget(_characterSelection);
         setCentralWidget(_pages);
         resize(1280, 720);
         navigateTo(views::ViewId::Login);
@@ -39,6 +42,10 @@ namespace client::window {
 
     views::MatchSetupView *MainWindow::matchSetupView() const {
         return _matchSetup;
+    }
+
+    views::CharacterSelectionView *MainWindow::characterSelectionView() const {
+        return _characterSelection;
     }
 
     void MainWindow::navigateTo(views::ViewId id) {
@@ -61,6 +68,10 @@ namespace client::window {
                 next = _matchSetup;
                 break;
             }
+            case views::ViewId::CharacterSelection: {
+                next = _characterSelection;
+                break;
+            }
         }
 
         if (!next || next == _active) 
@@ -75,7 +86,7 @@ namespace client::window {
     }
 
     void MainWindow::closeEvent(QCloseEvent *event) {
-        if (_active->viewId() == views::ViewId::Game) {
+        if (_active->viewId() == views::ViewId::Game || _active->viewId() == views::ViewId::CharacterSelection) {
             event->ignore();
         }
         else {

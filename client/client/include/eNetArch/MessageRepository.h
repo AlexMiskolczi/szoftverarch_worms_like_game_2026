@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include "eNetArch/NetworkMessage.h"
 #include <mutex>
+#include "Model/Event/EventTypes.h"
 
 namespace client::networking {
 	class MessageRepository
@@ -12,8 +13,8 @@ namespace client::networking {
 		void pushOutgoingMessage(const NetworkMessage& message);
 
 
-		std::vector<model::events::NetworkEvent> pullIncomingMessages();
-		void pushOutgoingMessages(const std::vector<model::events::NetworkEvent>& events);
+		std::vector<model::events::NetworkEvent> pullIncomingMessages() { return {}; };
+		void pushOutgoingMessages(const std::vector<model::events::NetworkEvent>& events) {};
 
 		void drainOutgoingMessages(std::function<void(const NetworkMessage&)> handler);
 		void pushIncomingMessage(const NetworkMessage& message);

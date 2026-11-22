@@ -7,9 +7,6 @@
 
 namespace client::model::entities::components {
     void WeaponInputHandlerComponent::handleMouseEvent(const events::MouseEvent &mouseEvent) {
-        if (mouseEvent.fromOpponent != _opponent)
-            return;
-
         if (mouseEvent.button == events::MouseButton::MOUSE_LEFT) {
             if (!_entity.hasOwner())
                 return;
