@@ -8,16 +8,6 @@ public static class LobbyEndpoints
 {
     public static void MapLobbyEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/maps", (ILobbyService lobby) =>
-            Results.Ok(new
-            {
-                maps = lobby.GetMaps().Select(m => new MapDto(
-                    m.Id,
-                    m.Width,
-                    m.Height,
-                    m.ControlPoints.Select(p => new ControlPointDto(p.X, p.Y)).ToList()))
-            }));
-
         var group = app.MapGroup("/api/lobby").WithTags("Lobby");
 
         group.MapPost("/challenges", async (

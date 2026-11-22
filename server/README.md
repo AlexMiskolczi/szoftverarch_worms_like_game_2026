@@ -82,9 +82,10 @@ Sikeres válasz (`201` / `200`):
 | Metódus | Útvonal | Leírás |
 |---|---|---|
 | `GET` | `/api/users` | userek listája (`id`, `username`) |
-| `GET` | `/api/maps` | pályák: `id`, `width`, `height`, `controlPoints[]` (hardcoded; DB később) |
+| `GET` | `/api/maps` | pályák a DB-ből: `id`, `width`, `height`, `controlPoints[]` |
+| `POST` | `/api/maps` | map upsert (create/update) ugyanazzal a sémával; közös MSSQL |
 
-Példa:
+GET példa:
 
 ```json
 {
