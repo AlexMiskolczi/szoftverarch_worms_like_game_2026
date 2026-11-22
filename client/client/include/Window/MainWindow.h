@@ -2,6 +2,8 @@
 #include "Views/ViewTypes.h"
 #include <QMainWindow>
 
+#include "Views/MatchSetupView.h"
+
 class QStackedWidget;
 namespace client::views {
     class BaseView;
@@ -18,6 +20,7 @@ namespace client::window {
         views::LoginView* loginView() const;
         views::OpenGLView* openGLView() const;
         views::MainMenuView* mainMenuView() const;
+        views::MatchSetupView* matchSetupView() const;
 
     public slots:
         void navigateTo(views::ViewId id);
@@ -31,6 +34,7 @@ namespace client::window {
         views::OpenGLView* _openGL = nullptr;
         views::MainMenuView* _mainMenu = nullptr;
         views::BaseView* _active = nullptr;
+        views::MatchSetupView* _matchSetup = nullptr;
     };
 }
 

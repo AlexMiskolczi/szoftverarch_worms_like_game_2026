@@ -14,9 +14,10 @@ namespace client::views {
 
     signals:
         void loginRequested(QString username, QString password);
+        void registerRequested(QString username, QString password);
 
     public slots:
-        void showError(const QString& message);
+        void showMessage(const QString& message, const QColor& color);
         void clearForm();
 
     private:

@@ -3,18 +3,21 @@
 #include <QObject>
 #include <QString>
 #include <glm/glm.hpp>
-
 #include "Model/GameModel.h"
+#include "eNetArch/NetworkClient.h"
+
 
 namespace client::window {
     class MainWindow;
 }
 
 namespace client::controllers {
+    class AppController;
+
     class GameController final : public QObject {
         Q_OBJECT
     public:
-        explicit GameController(window::MainWindow* window, QObject* parent = nullptr);
+        explicit GameController(window::MainWindow* window, AppController& appController, QObject* parent = nullptr);
 
     signals:
         void showOverlayRequested(views::OverlayId overlay);
@@ -25,7 +28,7 @@ namespace client::controllers {
         void handleLoadFinished();
         void handleResumeGame();
         void handleForfeit();
-        void startGame();
+        void startGame(const std::string& host, unsigned int port);
         void handleKeyPressed(Qt::Key key);
         void handleKeyReleased(Qt::Key key);
 
@@ -47,5 +50,7 @@ namespace client::controllers {
         window::MainWindow* _window;
         std::unique_ptr<model::GameModel> _gameModel = nullptr;
         std::shared_ptr<dto::RenderState> _renderState = nullptr;
+        std::unique_ptr<networking::NetworkClient> _gameNetworkClient = nullptr;
+        AppController& _appController;
     };
 }

@@ -1,0 +1,136 @@
+QWidget#matchPanel {
+    background-color: rgba(23, 30, 40, 235);
+    border: 2px solid rgba(255, 199, 105, 150);
+    border-radius: 20px;
+}
+
+QLabel#screenTitle {
+    color: #ffc16c;
+    font-size: 27px;
+    font-weight: 900;
+    background: transparent;
+}
+
+QLabel#screenSubtitle {
+    color: #cbd3dc;
+    font-size: 13px;
+    background: transparent;
+}
+
+QLabel#fieldLabel {
+    color: #f5d69b;
+    font-size: 12px;
+    font-weight: 700;
+    background: transparent;
+}
+
+QLabel#statusLabel {
+    color: #f5d69b;
+    font-size: 12px;
+    background: transparent;
+}
+
+QListWidget#itemList {
+    color: #f8e8c9;
+    background-color: rgba(11, 18, 28, 230);
+    border: 2px solid rgba(255, 199, 105, 90);
+    border-radius: 10px;
+    padding: 7px;
+    outline: 0;
+    font-size: 14px;
+}
+
+QListWidget#itemList::item {
+    padding: 8px 10px;
+    border-radius: 7px;
+}
+
+QListWidget#itemList::item:hover {
+    background-color: rgba(255, 193, 108, 45);
+}
+
+QListWidget#itemList::item:selected {
+    background-color: #f39a3d;
+    color: #292018;
+}
+
+QComboBox#modeCombo,
+QSpinBox#firstNumber,
+QSpinBox#secondNumber {
+    background-color: rgba(255, 255, 255, 235);
+    color: #26303a;
+    border: 2px solid transparent;
+    border-radius: 9px;
+    min-height: 42px;
+    padding: 0 12px;
+    font-size: 14px;
+}
+
+QComboBox#modeCombo:focus,
+QSpinBox#firstNumber:focus,
+QSpinBox#secondNumber:focus {
+    border: 2px solid #ffbd65;
+    background-color: white;
+}
+
+QComboBox#modeCombo::drop-down {
+    border: none;
+    width: 28px;
+}
+
+QComboBox#modeCombo QAbstractItemView {
+    background-color: #26303a;
+    color: #f8e8c9;
+    border: 1px solid #ffbd65;
+    selection-background-color: #f39a3d;
+    selection-color: #292018;
+}
+
+QListWidget#itemList:disabled,
+QComboBox#modeCombo:disabled,
+QSpinBox#firstNumber:disabled,
+QSpinBox#secondNumber:disabled {
+    color: #87909b;
+    background-color: rgba(120, 125, 130, 110);
+}
+
+QPushButton#sendButton,
+QPushButton#cancelButton {
+    min-height: 48px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+QPushButton#sendButton {
+    background-color: #f39a3d;
+    color: #292018;
+}
+QPushButton#sendButton:hover {
+    background-color: #ffc16c;
+}
+QPushButton#sendButton:pressed {
+    background-color: #d77d26;
+}
+QPushButton#sendButton:disabled {
+    background-color: #b8793f;
+    color: #292018;
+}
+
+QPushButton#cancelButton {
+    background-color: rgba(255, 255, 255, 28);
+    color: #f5d69b;
+    border: 2px solid rgba(255, 199, 105, 130);
+}
+QPushButton#cancelButton:hover {
+    background-color: rgba(255, 199, 105, 48);
+}
+QPushButton#cancelButton:pressed {
+    background-color: rgba(255, 199, 105, 75);
+}
+QPushButton#cancelButton:disabled {
+    background-color: rgba(100, 100, 100, 45);
+    color: #888888;
+    border-color: rgba(180, 180, 180, 80);
+}

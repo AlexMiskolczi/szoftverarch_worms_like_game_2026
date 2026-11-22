@@ -9,7 +9,7 @@ namespace client::model::entities::components {
 
     class WeaponAnimationComponent: public AnimationComponent {
     public:
-        enum class WeaponAnimationTypes {
+        enum class WeaponAnimationTypes: uint8_t {
             IDLE=1,
             FIRE=2,
             DESTROY=3,

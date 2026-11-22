@@ -15,9 +15,11 @@ namespace client::window {
         _login = new views::LoginView(_pages);
         _openGL = new views::OpenGLView(_pages);
         _mainMenu = new views::MainMenuView(_pages);
+        _matchSetup = new views::MatchSetupView(_pages);
         _pages->addWidget(_login);
         _pages->addWidget(_openGL);
         _pages->addWidget(_mainMenu);
+        _pages->addWidget(_matchSetup);
         setCentralWidget(_pages);
         resize(1280, 720);
         navigateTo(views::ViewId::Login);
@@ -35,6 +37,10 @@ namespace client::window {
         return _mainMenu;
     }
 
+    views::MatchSetupView *MainWindow::matchSetupView() const {
+        return _matchSetup;
+    }
+
     void MainWindow::navigateTo(views::ViewId id) {
         views::BaseView* next = nullptr;
 
@@ -49,6 +55,10 @@ namespace client::window {
             }
             case views::ViewId::MainMenu: {
                 next = _mainMenu;
+                break;
+            }
+            case views::ViewId::MatchSetup: {
+                next = _matchSetup;
                 break;
             }
         }

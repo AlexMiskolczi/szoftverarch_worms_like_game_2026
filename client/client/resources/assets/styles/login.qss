@@ -50,6 +50,28 @@ QPushButton#loginButton:pressed {
     background-color: #d77d26;
 }
 
+
+QPushButton#registerButton {
+    background-color: #f39a3d;
+    color: #292018;
+
+    border: none;
+    border-radius: 10px;
+
+    min-height: 30px;
+
+    font-size: 16px;
+    font-weight: 800;
+}
+
+QPushButton#registerButton:hover {
+    background-color: #ffc16c;
+}
+
+QPushButton#registerButton:pressed {
+    background-color: #d77d26;
+}
+
 QLabel#errorLabel {
     color: #ff7777;
     font-size: 12px;

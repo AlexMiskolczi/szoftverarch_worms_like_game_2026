@@ -24,3 +24,85 @@ QPushButton:hover {
 QPushButton:pressed {
     background-color: #d77d26;
 }
+
+QPushButton#acceptButton {
+    background-color: #f39a3d;
+    color: #292018;
+    border-radius: 10px;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+QPushButton#acceptButton:hover {
+    background-color: #ffc16c;
+}
+
+QPushButton#rejectButton {
+    background-color: #81363b;
+    color: #ffe0e0;
+    border-radius: 10px;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+QPushButton#rejectButton:hover {
+    background-color: #a9484e;
+}
+
+QPushButton#acceptButton:disabled,
+QPushButton#rejectButton:disabled {
+    background-color: #4a4e54;
+    color: #90949a;
+}
+
+QListWidget#gamesList {
+    background-color: rgba(15, 22, 31, 235);
+    border: 2px solid rgba(255, 199, 105, 100);
+    border-radius: 10px;
+    padding: 6px;
+    outline: none;
+}
+
+QListWidget#gamesList::item {
+    border: none;
+    background: transparent;
+    margin: 3px 0;
+}
+
+QWidget#challengeCard {
+    background-color: #242d38;
+    border: 2px solid #3d4956;
+    border-radius: 10px;
+}
+
+QWidget#challengeCard[selected="true"] {
+    background-color: #39342e;
+    border: 2px solid #f39a3d;
+}
+
+QLabel#challengeOpponent {
+    color: #f5d69b;
+    font-size: 16px;
+    font-weight: 800;
+    background: transparent;
+    border: none;
+}
+
+QLabel#challengeDetails {
+    color: #b9c3ce;
+    font-size: 12px;
+    background: transparent;
+    border: none;
+}
+
+QWidget#challengeCard[selected="true"] QLabel#challengeOpponent {
+    color: #ffc16c;
+}
+
+QLabel#errorLabel {
+    color: #ff7777;
+    font-size: 12px;
+    background: transparent;
+}

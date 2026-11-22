@@ -1,14 +1,14 @@
 #pragma once
 #include <cstdint>
 #include <unordered_map>
-
+#include <cstdint>
 #include "AnimationComponent.h"
 
 namespace client::model::entities::components {
 
     class PlayerAnimationComponent: public AnimationComponent {
     public:
-        enum class PlayerAnimationTypes {
+        enum class PlayerAnimationTypes: uint8_t {
             IDLE=1,
             WALK=2,
             JUMP=3,

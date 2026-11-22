@@ -10,6 +10,7 @@
 #include <QGraphicsDropShadowEffect>
 #include <QColor>
 #include <QFile>
+#include <QTimer>
 
 namespace client::views {
 
@@ -57,6 +58,45 @@ namespace client::views {
         logoutBUtton->setObjectName("logoutButton");
         logoutBUtton->setCursor(Qt::PointingHandCursor);
 
+        auto* gamesLabel = new QLabel("Challenges", panel);
+        gamesLabel->setObjectName("fieldLabel");
+
+        gamesList_ = new QListWidget(panel);
+        gamesList_->setObjectName("gamesList");
+        gamesList_->setSelectionMode(
+            QAbstractItemView::SingleSelection
+        );
+        gamesList_->setMinimumHeight(210);
+        gamesList_->setWordWrap(true);
+        gamesList_->setSpacing(5);
+
+        panelLayout->addWidget(gamesLabel);
+        panelLayout->addWidget(gamesList_);
+        panelLayout->addSpacing(10);
+
+        auto* actionLayout = new QHBoxLayout();
+        actionLayout->setSpacing(12);
+
+        acceptButton_ = new QPushButton("ACCEPT", panel);
+        acceptButton_->setObjectName("acceptButton");
+        acceptButton_->setCursor(Qt::PointingHandCursor);
+        acceptButton_->setEnabled(false);
+
+        rejectButton_ = new QPushButton("REJECT", panel);
+        rejectButton_->setObjectName("rejectButton");
+        rejectButton_->setCursor(Qt::PointingHandCursor);
+        rejectButton_->setEnabled(false);
+
+        actionLayout->addWidget(rejectButton_);
+        actionLayout->addWidget(acceptButton_);
+
+        panelLayout->addLayout(actionLayout);
+
+        message_ = new QLabel(panel);
+        message_->setObjectName("errorLabel");
+        message_->setAlignment(Qt::AlignCenter);
+        message_->setWordWrap(true);
+        message_->setMinimumHeight(20);
 
         //Layout
         panelLayout->addWidget(startButton);
@@ -100,5 +140,178 @@ namespace client::views {
             this,
             &MainMenuView::logout
         );
+
+
+        refreshTimer_ = new QTimer(this);
+        refreshTimer_->setInterval(5000);
+
+        connect(
+            refreshTimer_,
+            &QTimer::timeout,
+            this,
+            &MainMenuView::challengeRefreshRequested
+        );
+
+
+        connect(
+            gamesList_,
+            &QListWidget::itemSelectionChanged,
+            this,
+            [this]() {
+                updateSelectionControls();
+            }
+        );
+
+        connect(
+            acceptButton_,
+            &QPushButton::clicked,
+            this,
+            [this]() {
+                if (const auto value = selectedChallengeId()) {
+                    emit acceptChallenge(*value);
+                }
+            }
+        );
+
+        connect(
+            rejectButton_,
+            &QPushButton::clicked,
+            this,
+            [this]() {
+                if (const auto value = selectedChallengeId()) {
+                    emit rejectChallenge(*value);
+                }
+            }
+        );
+
+        connect(
+            gamesList_,
+            &QListWidget::itemSelectionChanged,
+            this,
+            &MainMenuView::updateChallengeStyles
+        );
+
     }
+
+    void MainMenuView::setChallenges(const std::vector<dto::ChallengeDTO>& challenges) {
+        const auto previous = selectedChallengeId();
+
+        {
+            const QSignalBlocker blocker(gamesList_);
+            gamesList_->clear();
+
+            int selectedRow = -1;
+
+            for (const auto& challenge : challenges) {
+
+                auto* item = new QListWidgetItem(gamesList_);
+
+                // Az ID-t továbbra is itt tároljuk
+                item->setData(
+                    Qt::UserRole,
+                    QString::fromStdString(challenge.id)
+                );
+
+                item->setSizeHint(QSize(0, 88));
+
+                // Egyedi megjelenítés
+                auto* card = new QWidget(gamesList_);
+                card->setObjectName("challengeCard");
+                card->setAttribute(Qt::WA_StyledBackground, true);
+
+                // A kattintást a QListWidget kezelje
+                card->setAttribute(
+                    Qt::WA_TransparentForMouseEvents, true
+                );
+
+                auto* layout = new QVBoxLayout(card);
+                layout->setContentsMargins(14, 10, 14, 10);
+                layout->setSpacing(6);
+
+                // Ellenfél neve
+                auto* opponentLabel = new QLabel(
+                    QString::fromStdString(challenge.opponent),
+                    card
+                );
+                opponentLabel->setObjectName("challengeOpponent");
+
+                // Meccsbeállítások
+                auto* detailsLabel = new QLabel(
+                    QString("Map: %1  |  Turn: %2s  |  Weapons: %3")
+                        .arg(QString::fromStdString(challenge.mapId))
+                        .arg(challenge.turnSeconds)
+                        .arg(challenge.weaponCount),
+                    card
+                );
+                detailsLabel->setObjectName("challengeDetails");
+
+                layout->addWidget(opponentLabel);
+                layout->addWidget(detailsLabel);
+
+                gamesList_->setItemWidget(item, card);
+
+                if (previous && *previous == challenge.id) {
+                    selectedRow = gamesList_->count() - 1;
+                }
+            }
+
+            if (selectedRow >= 0) {
+                gamesList_->setCurrentRow(selectedRow);
+            }
+        }
+
+        updateSelectionControls();
+        updateChallengeStyles();
+    }
+
+    std::optional<std::string> MainMenuView::selectedChallengeId() const {
+        const auto* item = gamesList_->currentItem();
+        if (!item) {
+            return std::nullopt;
+        }
+        return item->data(Qt::UserRole).toString().toStdString();
+    }
+
+    void MainMenuView::showEvent(QShowEvent* event) {
+        BaseView::showEvent(event);
+
+        refreshTimer_->start();
+        emit challengeRefreshRequested();
+    }
+
+    void MainMenuView::hideEvent(QHideEvent* event) {
+        BaseView::hideEvent(event);
+
+        refreshTimer_->stop();
+    }
+
+
+    void MainMenuView::updateSelectionControls() {
+        const bool hasSelection =
+            gamesList_->currentItem() != nullptr;
+
+        acceptButton_->setEnabled(hasSelection);
+        rejectButton_->setEnabled(hasSelection);
+    }
+
+    void MainMenuView::updateChallengeStyles() {
+        for (int i = 0; i < gamesList_->count(); ++i) {
+            auto* item = gamesList_->item(i);
+            auto* card = gamesList_->itemWidget(item);
+
+            if (!card) continue;
+
+            card->setProperty("selected", item->isSelected());
+
+            card->style()->unpolish(card);
+            card->style()->polish(card);
+            card->update();
+        }
+    }
+
+    void MainMenuView::showMessage(const QString& message, const QColor& color) {
+        message_->setStyleSheet(QString("color: %1").arg(color.name()));
+        message_->setText(message);
+    }
+
 }

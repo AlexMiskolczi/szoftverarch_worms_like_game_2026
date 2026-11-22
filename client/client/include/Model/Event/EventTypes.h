@@ -50,5 +50,67 @@ namespace client::model::events {
     };
 
 
+    struct SpawnWeaponEvent {
+        glm::vec2 position;
+        uint32_t weaponId;
+        uint64_t entityId;
+    };
+
+    struct PlayerEntitySnapshotEvent {
+        uint64_t entityId;
+        glm::vec2 position;
+        float health;
+        float currentAnimationTime;
+        uint8_t animationType;
+        bool facingRight;
+
+        float weaponAnimationTime = std::numeric_limits<float>::max();
+        uint8_t weaponAnimationType = std::numeric_limits<uint8_t>::max();
+    };
+
+    struct WeaponPickupEvent {
+        uint64_t playerEntityId;
+        uint64_t weaponEntityId;
+    };
+
+
+    struct CharacterSelectedEvent {
+        uint32_t characterIndex;
+        float speed;
+        float jumpSpeed;
+        float health;
+    };
+
+    struct ReadyEvent {
+        uint64_t playerId;
+    };
+
+    struct StartRoundEvent {
+        uint64_t playerId;
+    };
+
+    struct EndRoundEvent {
+        uint64_t playerId;
+    };
+
+    struct EndGameEvent {
+        bool win;
+    };
+
+
+    using NetworkEvent = std::variant<
+        SpawnProjectileEvent,
+        SpawnHitFieldEvent,
+        DestroyEntityEvent,
+        SpawnWeaponEvent,
+        PlayerEntitySnapshotEvent,
+        WeaponPickupEvent,
+        CharacterSelectedEvent,
+        ReadyEvent,
+        StartRoundEvent,
+        EndRoundEvent,
+        EndGameEvent
+    >;
+
 
 }

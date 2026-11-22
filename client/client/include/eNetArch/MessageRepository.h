@@ -1,19 +1,28 @@
-namespace::client::networking {
+#pragma once
+#include <stdio.h>
+#include "eNetArch/NetworkMessage.h"
+#include <mutex>
+
+namespace client::networking {
 	class MessageRepository
 	{
 	public:
 		MessageRepository() = default;
 		~MessageRepository() = default;
-		pushOutGoingMessage(const NetworkMessage& message);
+		void pushOutgoingMessage(const NetworkMessage& message);
 
-		drainOutgoingMessages(std::function<void(const NetworkMessage&)> handler);
-		pushIncomingMessage(const NetworkMessage& message);
-		drainIncomingMessages(std::function<void(const NetworkMessage&)> handler);
-		getOutgoingMessages() {
+
+		std::vector<model::events::NetworkEvent> pullIncomingMessages();
+		void pushOutgoingMessages(const std::vector<model::events::NetworkEvent>& events);
+
+		void drainOutgoingMessages(std::function<void(const NetworkMessage&)> handler);
+		void pushIncomingMessage(const NetworkMessage& message);
+		void drainIncomingMessages(std::function<void(const NetworkMessage&)> handler);
+		std::queue<NetworkMessage> getOutgoingMessages() {
 			std::lock_guard<std::mutex> lock(_outgoingMutex);
 			return _outgoingQueue;
 		}
-		getIncomingMessages() {
+		std::queue<NetworkMessage> getIncomingMessages() {
 			std::lock_guard<std::mutex> lock(_incomingMutex);
 			return _incomingQueue;
 		}
