@@ -26,6 +26,7 @@ services:
         condition: service_healthy
     ports:
       - "5000:8080"
+      - "7777:7777/udp"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_HTTP_PORTS=8080

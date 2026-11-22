@@ -9,7 +9,14 @@ public static class LobbyEndpoints
     public static void MapLobbyEndpoints(this WebApplication app)
     {
         app.MapGet("/api/maps", (ILobbyService lobby) =>
-            Results.Ok(new { maps = lobby.GetMapIds().Select(id => new { id }) }));
+            Results.Ok(new
+            {
+                maps = lobby.GetMaps().Select(m => new MapDto(
+                    m.Id,
+                    m.Width,
+                    m.Height,
+                    m.ControlPoints.Select(p => new ControlPointDto(p.X, p.Y)).ToList()))
+            }));
 
         var group = app.MapGroup("/api/lobby").WithTags("Lobby");
 
@@ -56,9 +63,10 @@ public static class LobbyEndpoints
         group.MapPost("/challenges/{challengeId:guid}/accept", (
             Guid challengeId,
             ChallengeActionRequest req,
-            ILobbyService lobby) =>
+            ILobbyService lobby,
+            IActiveMatchService matches) =>
         {
-            var result = lobby.Accept(challengeId, req.UserId);
+            var result = lobby.Accept(challengeId, req.UserId, matches);
             return result is null ? Results.NotFound() : Results.Ok(ToDto(result));
         });
     }

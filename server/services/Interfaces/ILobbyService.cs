@@ -4,7 +4,7 @@ namespace Worms.Server.Services.Interfaces;
 
 public interface ILobbyService
 {
-    IReadOnlyList<string> GetMapIds();
+    IReadOnlyList<MapInfo> GetMaps();
 
     Task<ChallengeResult> CreateAndWaitAsync(
         int fromUserId,
@@ -16,7 +16,7 @@ public interface ILobbyService
 
     IReadOnlyList<Challenge> GetPendingChallenges(int userId);
 
-    ChallengeResult? Accept(Guid challengeId, int userId);
+    ChallengeResult? Accept(Guid challengeId, int userId, IActiveMatchService matches);
 
     ChallengeResult? Reject(Guid challengeId, int userId);
 }
