@@ -7,11 +7,26 @@ namespace Worms.Server.Services.Implementations;
 
 public class LobbyService(IOptions<MatchOptions> matchOptions) : ILobbyService
 {
-    private static readonly string[] MapIds = ["default"];
+    private static readonly MapInfo[] Maps =
+    [
+        new MapInfo
+        {
+            Id = "default",
+            Width = 20f,
+            Height = 20f,
+            ControlPoints =
+            [
+                new ControlPoint { X = 0f, Y = 1f },
+                new ControlPoint { X = -4f, Y = 1f },
+                new ControlPoint { X = 4f, Y = 1f }
+            ]
+        }
+    ];
+
     private readonly ConcurrentDictionary<Guid, Challenge> _challenges = new();
     private readonly MatchOptions _match = matchOptions.Value;
 
-    public IReadOnlyList<string> GetMapIds() => MapIds;
+    public IReadOnlyList<MapInfo> GetMaps() => Maps;
 
     public async Task<ChallengeResult> CreateAndWaitAsync(
         int fromUserId,
@@ -62,7 +77,7 @@ public class LobbyService(IOptions<MatchOptions> matchOptions) : ILobbyService
             .Where(c => c.ToUserId == userId && c.Status == ChallengeStatus.Pending)
             .ToList();
 
-    public ChallengeResult? Accept(Guid challengeId, int _)
+    public ChallengeResult? Accept(Guid challengeId, int _, IActiveMatchService matches)
     {
         if (!_challenges.TryGetValue(challengeId, out var challenge))
             return null;
@@ -70,12 +85,20 @@ public class LobbyService(IOptions<MatchOptions> matchOptions) : ILobbyService
         if (challenge.Status != ChallengeStatus.Pending)
             return null;
 
+        var matchId = Guid.NewGuid().ToString();
         var match = new MatchJoinInfo
         {
-            MatchId = Guid.NewGuid().ToString(),
+            MatchId = matchId,
             Host = _match.Host,
             Port = _match.Port
         };
+
+        matches.Create(
+            matchId,
+            challenge.FromUserId,
+            challenge.ToUserId,
+            challenge.MapId,
+            challenge.WeaponCount);
 
         challenge.Status = ChallengeStatus.Accepted;
         challenge.Match = match;

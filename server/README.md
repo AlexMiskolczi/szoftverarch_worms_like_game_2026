@@ -29,6 +29,7 @@ docker compose up -d --build
 |---|---|
 | Szerver API | http://localhost:5000 |
 | Swagger | http://localhost:5000/swagger |
+| Match (ENet UDP) | `MATCH_PORT` (default 7777) — Docker: `7777/udp` |
 
 A kliens szerver URL-je egygépes demón: `http://localhost:5000`.
 
@@ -81,7 +82,24 @@ Sikeres válasz (`201` / `200`):
 | Metódus | Útvonal | Leírás |
 |---|---|---|
 | `GET` | `/api/users` | userek listája (`id`, `username`) |
-| `GET` | `/api/maps` | pályák (`{ "maps": [ { "id": "default" } ] }`) |
+| `GET` | `/api/maps` | pályák: `id`, `width`, `height`, `controlPoints[]` (hardcoded; DB később) |
+
+Példa:
+
+```json
+{
+  "maps": [
+    {
+      "id": "default",
+      "width": 20.0,
+      "height": 20.0,
+      "controlPoints": [ { "x": 0.0, "y": 1.0 }, { "x": -4.0, "y": 1.0 }, { "x": 4.0, "y": 1.0 } ]
+    }
+  ]
+}
+```
+
+Accept után a kliensek ENet-tel kapcsolódnak a `match.host`:`match.port`-ra. A szerver `MatchTransport` fogadja a `NetworkEvent` bájtokat (kliens `EventSerializer` framing), `ActiveMatchService` kezeli Init / Ready / StartRound / relay / EndGame.
 
 #### Lobby
 
