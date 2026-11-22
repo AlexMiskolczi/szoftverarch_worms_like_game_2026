@@ -4,8 +4,6 @@ namespace Worms.Server.Services.Interfaces;
 
 public interface ILobbyService
 {
-    IReadOnlyList<MapInfo> GetMaps();
-
     Task<ChallengeResult> CreateAndWaitAsync(
         int fromUserId,
         int toUserId,
