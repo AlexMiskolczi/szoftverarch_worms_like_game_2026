@@ -99,7 +99,7 @@ Példa:
 }
 ```
 
-Accept után a kliensek ENet-tel kapcsolódnak a `match.host`:`match.port`-ra. A szerver `MatchTransport` fogadja a `NetworkEvent` bájtokat (kliens `EventSerializer` framing), `ActiveMatchService` kezeli Init / Ready / StartRound / relay / EndGame.
+Accept után a kliensek ENet-tel kapcsolódnak a `match.host`:`match.port`-ra. A szerver `MatchTransport` **ENet.Managed** (natív stock ENet wrapper, nem ENet-CSharp) fölött fogadja a `NetworkEvent` bájtokat (kliens `EventSerializer` framing), `ActiveMatchService` kezeli Init / Ready / StartRound / relay / EndGame. A Docker image symlinkeli a `libdl.so`-t (ENet.Managed betöltéshez).
 
 #### Lobby
 
