@@ -62,6 +62,11 @@ namespace client::model {
 		void stop();
 
 	private:
+		// GameModel.h (private szekció):
+		std::vector<decltype(_eventReactor.subscribe<events::ReadyEvent>([](const auto&) {})) > _outgoingSubscriptions;
+		bool _isProcessingNetworkEvent = false;
+
+
 		uint32_t _playerId;
 		networking::NetworkClient& _networkClient;
 		std::thread _gameThread;
