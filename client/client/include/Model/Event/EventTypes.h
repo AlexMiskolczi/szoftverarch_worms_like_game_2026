@@ -1,8 +1,14 @@
 #pragma once
 #include <cstdint>
 #include <glm/glm.hpp>
+#include <variant>
 
 namespace client::model::events {
+
+    enum class EventOrigin {
+        INTERNAL,
+        NETWORK,
+    };
 
     enum class Key: uint32_t {
         KEY_A = 1,
@@ -19,13 +25,11 @@ namespace client::model::events {
     struct KeyEvent {
         Key key;
         bool pressed;
-        bool fromOpponent;
     };
 
     struct MouseEvent {
         MouseButton button;
         glm::vec2 point;
-        bool fromOpponent;
     };
 
 
@@ -54,6 +58,15 @@ namespace client::model::events {
         glm::vec2 position;
         uint32_t weaponId;
         uint64_t entityId;
+    };
+
+    struct InitEvent {
+        uint64_t playerEntityId;
+        uint32_t playerCharacterIndex;
+        glm::vec2 playerPosition;
+        uint64_t opponentEntityId;
+        uint32_t opponentCharacterIndex;
+        glm::vec2 opponentPosition;
     };
 
     struct PlayerEntitySnapshotEvent {
@@ -97,7 +110,6 @@ namespace client::model::events {
         bool win;
     };
 
-
     using NetworkEvent = std::variant<
         SpawnProjectileEvent,
         SpawnHitFieldEvent,
@@ -109,7 +121,8 @@ namespace client::model::events {
         ReadyEvent,
         StartRoundEvent,
         EndRoundEvent,
-        EndGameEvent
+        EndGameEvent,
+		InitEvent
     >;
 
 

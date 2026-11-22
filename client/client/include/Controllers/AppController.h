@@ -16,6 +16,8 @@ namespace client::controllers {
         explicit AppController(window::MainWindow* window, QObject* parent = nullptr);
         bool isLoggedIn() const { return !username_.isEmpty(); }
         QString currentUsername() const { return username_; }
+        uint32_t getUserId() const { return _userId; }
+
 
     signals:
         void navigateRequested(views::ViewId target);

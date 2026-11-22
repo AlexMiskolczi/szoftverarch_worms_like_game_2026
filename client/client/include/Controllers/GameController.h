@@ -23,6 +23,7 @@ namespace client::controllers {
         void showOverlayRequested(views::OverlayId overlay);
         void hideOverlayRequested();
         void loadRenderItems(const std::vector<std::variant<dto::GeometryDTO, dto::TextureDTO>>& dtos);
+        void navigateRequested(views::ViewId target);
 
     public slots:
         void handleLoadFinished();
@@ -31,6 +32,13 @@ namespace client::controllers {
         void startGame(const std::string& host, unsigned int port);
         void handleKeyPressed(Qt::Key key);
         void handleKeyReleased(Qt::Key key);
+        void characterSelected(
+            uint32_t characterId,
+            float speed,
+            float jumpSpeed,
+            float health
+        );
+
 
         void handleMousePressed(
             Qt::MouseButton button,

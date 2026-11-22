@@ -1,0 +1,70 @@
+QFrame#selectionPanel {
+    background-color: rgba(23, 30, 40, 225);
+    border: 2px solid rgba(255, 199, 105, 150);
+    border-radius: 18px;
+}
+
+QLabel#selectionTitle {
+    color: #f5d69b;
+    font-size: 28px;
+    font-weight: bold;
+    border: none;
+    background: transparent;
+}
+
+QFrame#characterCard {
+    background-color: rgba(15, 22, 32, 220);
+    border: 1px solid rgba(255, 199, 105, 110);
+    border-radius: 12px;
+}
+
+QLabel#characterName {
+    color: #ffc16c;
+    font-size: 20px;
+    font-weight: bold;
+    border: none;
+    background: transparent;
+}
+
+QLabel#characterStat {
+    color: #f0e5d4;
+    font-size: 15px;
+    border: none;
+    background: transparent;
+}
+
+QLabel#characterPreview {
+    border: none;
+    background: transparent;
+}
+
+QPushButton#selectButton {
+    background-color: #f39a3d;
+    color: #292018;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+QPushButton#selectButton:hover {
+    background-color: #ffc16c;
+}
+
+QPushButton#selectButton:pressed {
+    background-color: #d77d26;
+}
+
+QPushButton#backButton {
+    background-color: transparent;
+    color: #f5d69b;
+    border: 1px solid #ffc16c;
+    border-radius: 8px;
+    padding: 10px;
+    font-weight: bold;
+}
+
+QPushButton#backButton:hover {
+    background-color: rgba(255, 193, 108, 35);
+}

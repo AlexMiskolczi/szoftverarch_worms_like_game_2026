@@ -8,9 +8,10 @@
 #include "Entities/Entity.h"
 #include "Entities/Components/Render/RenderComponent.h"
 #include <boost/lockfree/queue.hpp>
-
+#include <nlohmann/json_fwd.hpp>
 #include "Camera/Camera.h"
 #include "DTO/RenderStateDTO.h"
+#include "Entities/Components/Animation/PlayerAnimationComponent.h"
 #include "Entities/Systems/Collision/CollisionDetector.h"
 #include "Entities/Systems/Collision/CollisionHandler.h"
 #include "Event/EventReactor.h"
@@ -48,7 +49,7 @@ namespace client::model {
 
 	class GameModel {
 	public:
-		explicit GameModel(networking::NetworkClient& networkClient);
+		explicit GameModel(networking::NetworkClient& networkClient, uint32_t playerId);
 		~GameModel() = default;
 
 		event::EventReactor::Sender getEventSender() const;
@@ -61,14 +62,17 @@ namespace client::model {
 		void stop();
 
 	private:
+		event::EventReactor _eventReactor;
+		std::vector<decltype(_eventReactor.subscribe<events::ReadyEvent>([](const auto&) {})) > _outgoingSubscriptions;
+		uint32_t _playerId;
 		networking::NetworkClient& _networkClient;
 		std::thread _gameThread;
 		std::atomic<bool> _running = true;
 		float _width;
 		float _height;
+		bool _initDone = false;
 		std::unique_ptr<camera::Camera> _camera = nullptr;
 		std::vector<glm::vec2> _terrainPoints;
-		event::EventReactor _eventReactor;
 		std::map<entities::Entity::EntityId, std::unique_ptr<entities::Entity>> _entities;
 		uint64_t _nextItemid = 10;
 		entities::Entity::EntityId _nextEntityId = 2;
@@ -89,7 +93,9 @@ namespace client::model {
 		void createBackgroundEntity();
 		void createTerrainEntity();
 		void createBarrierEntity(const glm::vec2& pos, const std::vector<glm::vec2>& points);
-		void createPlayerEntity(bool opponent);
+		// void createPlayerEntity(bool opponent);
+		entities::components::PlayerAnimationComponent::PlayerAnimationDefinition createPlayerAnimationDefinition();
+		nlohmann::json loadWormConfig();
 
 		void createWeaponEntity(
 			float damage,
@@ -111,6 +117,8 @@ namespace client::model {
 		event::EventReactor::Subscription _spawnHitFieldSubscription;
 		void destroyEntity(const events::DestroyEntityEvent& event);
 		event::EventReactor::Subscription _destroyEntitySubscription;
+		void setUpInitialState(const events::InitEvent& event);
+		event::EventReactor::Subscription _initialStateSubscription;
 
 		void updateEntityPositions(float dt);
 		void handleCollisions();

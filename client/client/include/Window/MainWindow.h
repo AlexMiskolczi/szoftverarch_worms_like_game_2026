@@ -4,12 +4,14 @@
 
 #include "Views/MatchSetupView.h"
 
+
 class QStackedWidget;
 namespace client::views {
     class BaseView;
     class LoginView;
     class OpenGLView;
     class MainMenuView;
+    class CharacterSelectionView;
 }
 
 namespace client::window {
@@ -21,6 +23,7 @@ namespace client::window {
         views::OpenGLView* openGLView() const;
         views::MainMenuView* mainMenuView() const;
         views::MatchSetupView* matchSetupView() const;
+        views::CharacterSelectionView* characterSelectionView() const;
 
     public slots:
         void navigateTo(views::ViewId id);
@@ -35,6 +38,7 @@ namespace client::window {
         views::MainMenuView* _mainMenu = nullptr;
         views::BaseView* _active = nullptr;
         views::MatchSetupView* _matchSetup = nullptr;
+        views::CharacterSelectionView* _characterSelection = nullptr;
     };
 }
 

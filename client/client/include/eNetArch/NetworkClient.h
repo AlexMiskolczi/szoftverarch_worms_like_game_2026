@@ -1,6 +1,8 @@
 #pragma once
 #include "eNetArch/MessageRepository.h"
 #include "eNetArch/NetworkMessage.h"
+#include "model/Event/EventTypes.h"
+
 namespace client::networking {
 	class NetworkClient
 	{
@@ -12,8 +14,8 @@ namespace client::networking {
 		~NetworkClient();
 		bool connect(const std::string& host, uint16_t port);
 		void disconnect();
-		void sendMessage(NetworkMessage& msg);
-		void pollMessages(std::function<void(uint8_t, uint8_t, const std::string&)> handler);
+		void sendMessage(const model::events::NetworkEvent& msg);
+		void pollMessages(std::function<void(const model::events::NetworkEvent&)> handler);
 		void processSendQueue();
 	private:
 		void run();
@@ -23,6 +25,6 @@ namespace client::networking {
 		std::thread networkThread;
 		//std::queue<NetworkMessage> sendQueue;
 		//std::queue<NetworkMessage> receiveQueue;
-		std::function<void(uint8_t, uint8_t, const std::string&)> _messageHandler;
+		std::function<void(const model::events::NetworkEvent&)> _messageHandler;
 	};
 }

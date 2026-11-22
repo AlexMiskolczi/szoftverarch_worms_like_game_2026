@@ -14,11 +14,14 @@
 #include <utility>
 #include <vector>
 
+#include "EventTypes.h"
+
 namespace client::model::event {
     class EventReactor {
         struct Envelope {
             std::type_index type;
             std::shared_ptr<const void> data;
+            events::EventOrigin origin;
         };
 
         struct QueueState {
@@ -28,7 +31,7 @@ namespace client::model::event {
         };
 
         struct Slot {
-            std::function<void(const void*)> callback;
+            std::function<void(const void*, events::EventOrigin)> callback;
             bool active = true;
         };
 
@@ -36,7 +39,7 @@ namespace client::model::event {
         class Sender {
         public:
             template<class Event>
-            bool post(Event&& event) const {
+            bool post(Event&& event, events::EventOrigin origin = events::EventOrigin::INTERNAL) const {
                 using T = std::decay_t<Event>;
                 auto queue = queue_.lock();
                 if (!queue) return false;
@@ -44,7 +47,7 @@ namespace client::model::event {
                 auto data = std::make_shared<const T>(std::forward<Event>(event));
                 std::lock_guard lock(queue->mutex);
                 if (queue->closed) return false;
-                queue->pending.push_back({std::type_index(typeid(T)), std::move(data)});
+                queue->pending.push_back({std::type_index(typeid(T)), std::move(data), origin});
                 return true;
             }
 
@@ -108,15 +111,57 @@ namespace client::model::event {
 
         Sender sender() const { return Sender{queue_}; }
 
+        // template<class Event, class Callback>
+        // Subscription subscribe(Callback&& callback) {
+        //     assert(std::this_thread::get_id() == owner_);
+        //     std::function<void(const Event&)> fn(std::forward<Callback>(callback));
+        //     auto slot = std::make_shared<Slot>();
+        //     slot->callback = [fn = std::move(fn)](const void* raw) {
+        //         fn(*static_cast<const Event*>(raw));
+        //     };
+        //     handlers_[std::type_index(typeid(Event))].push_back(slot);
+        //     return Subscription{slot, owner_};
+        // }
         template<class Event, class Callback>
         Subscription subscribe(Callback&& callback) {
             assert(std::this_thread::get_id() == owner_);
-            std::function<void(const Event&)> fn(std::forward<Callback>(callback));
+
+            using Fn = std::decay_t<Callback>;
+
             auto slot = std::make_shared<Slot>();
-            slot->callback = [fn = std::move(fn)](const void* raw) {
-                fn(*static_cast<const Event*>(raw));
+
+            slot->callback = [
+                fn = Fn(std::forward<Callback>(callback))
+            ](
+                const void* raw,
+                events::EventOrigin origin
+            ) mutable {
+                const auto& event =
+                    *static_cast<const Event*>(raw);
+
+                if constexpr (
+                    std::is_invocable_v<
+                        Fn&, const Event&, events::EventOrigin
+                    >
+                ) {
+                    std::invoke(fn, event, origin);
+                }
+                else if constexpr (
+                    std::is_invocable_v<Fn&, const Event&>
+                ) {
+                    std::invoke(fn, event);
+                }
+                else {
+                    static_assert(
+                        std::is_invocable_v<Fn&, const Event&>,
+                        "Invalid EventReactor callback signature"
+                    );
+                }
             };
-            handlers_[std::type_index(typeid(Event))].push_back(slot);
+
+            handlers_[std::type_index(typeid(Event))]
+                .push_back(slot);
+
             return Subscription{slot, owner_};
         }
 
@@ -137,7 +182,7 @@ namespace client::model::event {
                 if (it == handlers_.end()) continue;
                 auto subscribers = it->second;
                 for (const auto& subscriber : subscribers) {
-                    if (subscriber->active) subscriber->callback(event.data.get());
+                    if (subscriber->active) subscriber->callback(event.data.get(), event.origin);
                 }
             }
 
