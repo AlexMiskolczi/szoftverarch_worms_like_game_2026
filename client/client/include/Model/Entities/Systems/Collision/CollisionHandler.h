@@ -3,17 +3,22 @@
 #include <map>
 
 #include "CollisionDetector.h"
+#include "Model/Event/EventReactor.h"
+
+namespace client::model::event {
+    class EventReactor;
+}
 
 namespace client::model::systems {
     class CollisionHandler {
     public:
-        void handleCollision(const entities::systems::CollisionResult& collision);
+        void handleCollision(const entities::systems::CollisionResult& collision, const event::EventReactor& eventReactor);
     private:
-
         using Handler = void (*)(
             entities::Entity*,
             entities::Entity*,
-            const entities::systems::CollisionPointInfo&
+            const entities::systems::CollisionPointInfo&,
+            const event::EventReactor&
         );
 
         using Key = std::pair<entities::EntityType, entities::EntityType>;
@@ -40,6 +45,10 @@ namespace client::model::systems {
             {
                 makeKey(entities::EntityType::BARRIER, entities::EntityType::PLAYER),
                 {entities::EntityType::PLAYER, &CollisionHandler::handlePlayerBarrier}
+            },
+            {
+                makeKey(entities::EntityType::WEAPON, entities::EntityType::PLAYER),
+                {entities::EntityType::PLAYER, &CollisionHandler::handlePlayerWeapon}
             }
         };
 
@@ -47,25 +56,36 @@ namespace client::model::systems {
         static void handlePlayerProjectile(
             entities::Entity* player,
             entities::Entity* projectile,
-            const entities::systems::CollisionPointInfo& collision
+            const entities::systems::CollisionPointInfo& collision,
+            const event::EventReactor& eventReactor
         );
 
         static void handlePlayerMap(
             entities::Entity* player,
             entities::Entity* map,
-            const entities::systems::CollisionPointInfo& collision
+            const entities::systems::CollisionPointInfo& collision,
+            const event::EventReactor& eventReactor
         );
 
         static void handlePlayerBarrier(
             entities::Entity* player,
             entities::Entity* barrier,
-            const entities::systems::CollisionPointInfo& collision
+            const entities::systems::CollisionPointInfo& collision,
+            const event::EventReactor& eventReactor
         );
 
         static void handleProjectileMap(
             entities::Entity* projectile,
             entities::Entity* map,
-            const entities::systems::CollisionPointInfo& collision
+            const entities::systems::CollisionPointInfo& collision,
+            const event::EventReactor& eventReactor
+        );
+
+        static void handlePlayerWeapon(
+            entities::Entity* player,
+            entities::Entity* weapon,
+            const entities::systems::CollisionPointInfo& collision,
+            const event::EventReactor& eventReactor
         );
     };
 }

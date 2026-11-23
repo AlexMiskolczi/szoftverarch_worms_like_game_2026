@@ -1,0 +1,18 @@
+[
+  {
+    "id": 2,
+    "useCount": 4,
+    "type": "projectile",
+    "damage": 50.0,
+    "spriteSheet": ":/images/weapon_projectile.png",
+    "projectile": ":/images/projectile.png"
+  },
+  {
+    "id": 1,
+    "useCount": 2,
+    "type": "meele",
+    "damage": 100.0,
+    "spriteSheet": ":/images/melee_weapon.png",
+    "projectile": ""
+  }
+]

@@ -27,7 +27,7 @@ namespace client::controllers {
         void loginSuccess();
         void setListItemsMatchSetup(const std::vector<std::pair<int32_t, std::string>>& items);
         void setDropdownItemsMatchSetup(const std::vector<std::string>& items);
-        void startMatch(const std::string& host, unsigned int port);
+        void startMatch(const std::string& host, unsigned int port, const std::string& mapId, float roundDuration, int weaponCount);
 
     public slots:
         void login(QString username, QString password);

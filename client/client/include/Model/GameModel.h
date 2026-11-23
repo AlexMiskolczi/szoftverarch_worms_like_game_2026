@@ -16,6 +16,7 @@
 #include "Entities/Systems/Collision/CollisionHandler.h"
 #include "Event/EventReactor.h"
 #include "Event/EventTypes.h"
+#include "Repositories/HttpRepository.h"
 
 
 namespace client::networking {
@@ -49,7 +50,7 @@ namespace client::model {
 
 	class GameModel {
 	public:
-		explicit GameModel(networking::NetworkClient& networkClient, uint32_t playerId);
+		explicit GameModel(networking::NetworkClient& networkClient, uint32_t playerId, const std::string& mapId, float roundDuration, int weaponCount);
 		~GameModel() = default;
 
 		event::EventReactor::Sender getEventSender() const;
@@ -62,6 +63,13 @@ namespace client::model {
 		void stop();
 
 	private:
+		int _weaponCount;
+		bool _gameFinished = false;
+		bool _won = false;
+		std::string _mapId;
+		std::chrono::duration<float> _roundDuration;
+		std::chrono::duration<float> _currentRoundDuration;
+		bool _onTurn = false;
 		event::EventReactor _eventReactor;
 		std::vector<decltype(_eventReactor.subscribe<events::ReadyEvent>([](const auto&) {})) > _outgoingSubscriptions;
 		uint32_t _playerId;
@@ -73,7 +81,9 @@ namespace client::model {
 		bool _initDone = false;
 		std::unique_ptr<camera::Camera> _camera = nullptr;
 		std::vector<glm::vec2> _terrainPoints;
-		std::map<entities::Entity::EntityId, std::unique_ptr<entities::Entity>> _entities;
+		std::unordered_map<entities::Entity::EntityId, std::unique_ptr<entities::Entity>> _entities;
+		entities::Entity::EntityId _playerEntityId = entities::Entity::INVALID_ENTITY_ID;
+		entities::Entity::EntityId _opponentEntityId = entities::Entity::INVALID_ENTITY_ID;
 		uint64_t _nextItemid = 10;
 		entities::Entity::EntityId _nextEntityId = 2;
 		std::shared_ptr<dto::RenderState> _renderState = nullptr;
@@ -86,6 +96,8 @@ namespace client::model {
 		uint64_t _texturedSquareGeometryId = std::numeric_limits<uint64_t>::max();
 		uint64_t _animatedTexturedGeometryId = std::numeric_limits<uint64_t>::max();
 		uint64_t _texturedSplineGeometryId = std::numeric_limits<uint64_t>::max();
+		repositories::HttpRepository _httpRepository;
+
 
 
 		void preloadAllTexturesAndCommonGeometries();
@@ -93,32 +105,50 @@ namespace client::model {
 		void createBackgroundEntity();
 		void createTerrainEntity();
 		void createBarrierEntity(const glm::vec2& pos, const std::vector<glm::vec2>& points);
-		// void createPlayerEntity(bool opponent);
 		entities::components::PlayerAnimationComponent::PlayerAnimationDefinition createPlayerAnimationDefinition();
 		nlohmann::json loadWormConfig();
+		nlohmann::json loadWeaponConfig();
 
 		void createWeaponEntity(
+			entities::Entity::EntityId id,
+			const glm::vec2& position,
 			float damage,
 			bool melee,
 			const std::string& projectileTexture,
 			float projectileSpeed,
 			float projectileCooldown,
 			uint32_t useCount,
-			const std::string& texture,
-			entities::Entity& owner,
-			bool opponent
+			const std::string& texture
 		);
 
 		void initEventListeners();
 
 		void spawnProjectile(const events::SpawnProjectileEvent& event);
 		event::EventReactor::Subscription _spawnProjectileSubscription;
+
 		void spawnHitField(const events::SpawnHitFieldEvent& event);
 		event::EventReactor::Subscription _spawnHitFieldSubscription;
+
 		void destroyEntity(const events::DestroyEntityEvent& event);
 		event::EventReactor::Subscription _destroyEntitySubscription;
+
 		void setUpInitialState(const events::InitEvent& event);
 		event::EventReactor::Subscription _initialStateSubscription;
+
+		void consolidateOpponentEntitySnapshot(const events::PlayerEntitySnapshotEvent& event);
+		event::EventReactor::Subscription _consolidateOpponentEntitySnapshotSubscription;
+
+		void handleTurnStart(const events::StartRoundEvent& event);
+		event::EventReactor::Subscription _turnSubscription;
+
+		void handleGameEnd(const events::EndGameEvent& event);
+		event::EventReactor::Subscription _gameFinishedSubscription;
+
+		void handleWeaponSpawnEvent(const events::SpawnWeaponEvent& event);
+		event::EventReactor::Subscription _spawnWeaponSubscription;
+
+		void handleWeaponPickUp(const events::WeaponPickupEvent& event);
+		event::EventReactor::Subscription _weaponPickUpSubscription;
 
 		void updateEntityPositions(float dt);
 		void handleCollisions();
@@ -126,6 +156,9 @@ namespace client::model {
 		void updateAnimations(float dt);
 		void updateWeaponStates(float dt);
 		void updateRenderState();
+		void emitPlayerEntitySnapshot();
+		void handleTurnTime(float dt);
+
 		void run();
 		dto::TextureDTO loadTextureFromResource(uint64_t id, const std::string& path, bool repeat);
 	};

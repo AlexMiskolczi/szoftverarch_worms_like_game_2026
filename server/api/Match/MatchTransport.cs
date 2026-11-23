@@ -82,7 +82,14 @@ public sealed class MatchTransport : IMatchTransport, IHostedService, IDisposabl
             return;
 
         var bytes = NetworkEventSerializer.Serialize(ev);
-        peer.Send(0, bytes, ENetPacketFlags.Reliable);
+        try
+        {
+            peer.Send(0, bytes, ENetPacketFlags.Reliable);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex.Message);
+        }
     }
 
     /// <summary>Sends the same event to every user in a match.</summary>

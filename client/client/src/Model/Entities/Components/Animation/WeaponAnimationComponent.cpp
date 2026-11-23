@@ -34,6 +34,22 @@ namespace client::model::entities::components {
         return {0,0};
     }
 
+    uint8_t WeaponAnimationComponent::getAnimationType() const {
+        return static_cast<uint8_t>(_selectedAnimationType);
+    }
+
+    float WeaponAnimationComponent::getAnimationTime() const {
+        return _currentAnimationTime;
+    }
+
+    void WeaponAnimationComponent::setAnimationTime(float time){
+        _currentAnimationTime = time;
+    }
+
+    void WeaponAnimationComponent::setAnimationType(uint8_t type) {
+        _selectedAnimationType = static_cast<WeaponAnimationTypes>(type);
+    }
+
     void WeaponAnimationComponent::update(float dt) {
         const auto it = _animations.find(_selectedAnimationType);
 

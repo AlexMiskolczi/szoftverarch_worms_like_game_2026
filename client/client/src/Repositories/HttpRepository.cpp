@@ -1,4 +1,7 @@
 #include "Repositories/HttpRepository.h"
+
+#include <glm/vec2.hpp>
+
 #include "nlohmann/json.hpp"
 
 namespace client::repositories {
@@ -120,6 +123,32 @@ namespace client::repositories {
             return {false, ""};
         }
     }
+
+
+    HttpRepository::Result HttpRepository::LoadMap(const std::string &mapId) {
+        try {
+            auto response = _client.get("/api/map?mapId=" + mapId);
+            if (!response.success) {
+                return {false, response.msg};
+            }
+            auto parsedResult = nlohmann::json::parse(response.msg)["map"];
+
+            auto width = parsedResult["width"].get<int>();
+            auto height = parsedResult["height"].get<int>();
+            std::vector<glm::vec2> points;
+            for (const auto& item: parsedResult["controlPoints"]) {
+                points.emplace_back(item["x"].get<float>(), item["y"].get<float>());
+            }
+
+
+
+            return {true, "", dto::MapDTO{width, height, points}};
+
+        } catch (...) {
+            return {false, ""};
+        }
+    }
+
 
     HttpRepository::Result HttpRepository::getChallenges(int32_t currentUserId) {
         auto usersResult = getUsers(currentUserId);

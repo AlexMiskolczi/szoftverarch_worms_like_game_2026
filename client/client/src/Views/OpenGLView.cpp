@@ -1,11 +1,12 @@
 #include "Views/OpenGLView.h"
 #include "Views/Widgets/OpenGLWidget.h"
 #include "Views/OverLays/PauseOverlay.h"
-
+#include "Views/OverLays/GameHudOverlay.h"
 #include <QStackedLayout>
 #include <QVBoxLayout>
 #include <QLabel>
 #include <QShortcut>
+#include "Views/OverLays/GameResultOverlay.h"
 
 
 namespace client::views {
@@ -14,15 +15,21 @@ namespace client::views {
         : BaseView(parent)
     {
         _openGLWidget = new widgets::OpenGLWidget(this);
-
+        _hudOverlay = new overlays::GameHudOverlay(this);
         _pauseOverlay = new overlays::PauseOverlay(this);
+        _gameResultOverlay = new overlays::GameResultOverlay(this);
 
-        auto* layout = new QStackedLayout(this);
-        layout->setStackingMode(QStackedLayout::StackAll);
-        layout->addWidget(_openGLWidget);
-        layout->addWidget(_pauseOverlay);
+        _stackLayout = new QStackedLayout(this);
+        _stackLayout->setStackingMode(QStackedLayout::StackAll);
+        _stackLayout->addWidget(_openGLWidget);
+        _stackLayout->addWidget(_hudOverlay);
+        _stackLayout->addWidget(_pauseOverlay);
+        _stackLayout->addWidget(_gameResultOverlay);
 
+        _gameResultOverlay->hide();
         _pauseOverlay->hide();
+
+        _stackLayout->setCurrentWidget(_hudOverlay);
 
         connect(
             _openGLWidget,
@@ -80,6 +87,27 @@ namespace client::views {
             &OpenGLView::forfeit
         );
 
+        connect(
+            _openGLWidget,
+            &widgets::OpenGLWidget::updateHud,
+            this,
+            &OpenGLView::updateHud
+        );
+
+        connect(
+            _openGLWidget,
+            &widgets::OpenGLWidget::gameFinished,
+            this,
+            &OpenGLView::showGameResult
+        );
+
+        connect(
+            _gameResultOverlay,
+            &overlays::GameResultOverlay::exitToMainMenuRequested,
+            this,
+            &OpenGLView::exitToMain
+        );
+
         auto* escapeShortcut = new QShortcut(
             QKeySequence(Qt::Key_Escape),
             this
@@ -92,6 +120,9 @@ namespace client::views {
             &QShortcut::activated,
             this,
             [this]() {
+                if (_gameFinished)
+                    return;
+
                 emit keyPressed(Qt::Key_Escape);
                 emit keyReleased(Qt::Key_Escape);
             }
@@ -104,6 +135,13 @@ namespace client::views {
 
     void OpenGLView::activate() {
         BaseView::activate();
+
+        _gameFinished = false;
+        _gameResultOverlay->hide();
+        _pauseOverlay->hide();
+
+        _stackLayout->setCurrentWidget(_hudOverlay);
+
         _openGLWidget->setFocus();
         _openGLWidget->update();
     }
@@ -114,8 +152,12 @@ namespace client::views {
     }
 
     void OpenGLView::showOverlay(OverlayId overlay) {
+        if (_gameFinished)
+            return;
+
         if (overlay == OverlayId::Pause) {
             _pauseOverlay->show();
+            _stackLayout->setCurrentWidget(_pauseOverlay);
             _pauseOverlay->raise();
             _pauseOverlay->setFocus();
         }
@@ -123,10 +165,31 @@ namespace client::views {
 
     void OpenGLView::hideOverlay() {
         _pauseOverlay->hide();
+        _stackLayout->setCurrentWidget(_hudOverlay);
         _openGLWidget->setFocus();
     }
 
     void OpenGLView::loadRenderItems(const std::vector<std::variant<dto::GeometryDTO, dto::TextureDTO>>& dtos) {
         _openGLWidget->loadRenderItems(dtos);
+    }
+
+    void OpenGLView::updateHud(float playerHealth, float playerMaxHealth, float opponentHealth, float opponentMaxHealth, float remainingSecond) {
+        _hudOverlay->updateHud(playerHealth,playerMaxHealth,opponentHealth,opponentMaxHealth,remainingSecond);
+    }
+
+    void OpenGLView::showGameResult(bool won) {
+        if (_gameFinished)
+            return;
+
+        _gameFinished = true;
+
+        _pauseOverlay->hide();
+
+        _gameResultOverlay->setResult(won);
+        _gameResultOverlay->show();
+
+        _stackLayout->setCurrentWidget(_gameResultOverlay);
+        _gameResultOverlay->raise();
+        _gameResultOverlay->setFocus();
     }
 }

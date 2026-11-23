@@ -40,7 +40,7 @@ public sealed class InitialMatchStateBuilder
             var cp = map.ControlPoints[i];
             weapons.Add(new SpawnWeaponEvent(
                 new Vec2(cp.X, cp.Y),
-                (uint)(i + 1),
+                (uint)(i + 1) % 2 + 1,
                 match.EntityIds.Next()));
         }
 

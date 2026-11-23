@@ -14,19 +14,21 @@ namespace client::model::entities::components {
         InputHandlerComponent& operator=(const InputHandlerComponent&) = delete;
         InputHandlerComponent& operator=(InputHandlerComponent&&) = delete;
 
-        void subscribe(event::EventReactor& eventReactor) {
+        void subscribe(event::EventReactor& eventReactor, bool& onTurn) {
             _subscription1.reset();
             _subscription2.reset();
 
             _subscription1 = eventReactor.subscribe<events::KeyEvent>(
-                [this](const events::KeyEvent& event) {
-                    handleKeyEvent(event);
+                [this, &onTurn](const events::KeyEvent& event) {
+                    if (onTurn)
+                        handleKeyEvent(event);
                 }
             );
 
             _subscription2 = eventReactor.subscribe<events::MouseEvent>(
-                [this](const events::MouseEvent& event) {
-                    handleMouseEvent(event);
+                [this, &onTurn](const events::MouseEvent& event) {
+                    if (onTurn)
+                        handleMouseEvent(event);
                 }
             );
         }

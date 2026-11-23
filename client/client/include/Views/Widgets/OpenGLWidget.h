@@ -33,6 +33,14 @@ namespace client::views::widgets {
         void mouseReleased(Qt::MouseButton button,glm::vec2 position);
         void mouseMoved(glm::vec2 position);
         void loadingFinished();
+        void updateHud(
+            float playerHealth,
+            float playerMaxHealth,
+            float opponentHealth,
+            float opponentMaxHealth,
+            float remainingSecond
+        );
+        void gameFinished(bool won);
 
     protected:
         void initializeGL() override;

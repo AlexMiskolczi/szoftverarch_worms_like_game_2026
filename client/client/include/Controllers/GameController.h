@@ -29,7 +29,8 @@ namespace client::controllers {
         void handleLoadFinished();
         void handleResumeGame();
         void handleForfeit();
-        void startGame(const std::string& host, unsigned int port);
+        void handleGameEnd();
+        void startGame(const std::string& host, unsigned int port, const std::string& mapId, float roundDuration, int weaponCount);
         void handleKeyPressed(Qt::Key key);
         void handleKeyReleased(Qt::Key key);
         void characterSelected(

@@ -28,6 +28,14 @@ namespace client::dto {
         std::vector<AnimatedRenderInstanceDTO> animated;
         glm::mat4 projection;
         glm::mat4 view;
+
+        float playerHealth;
+        float playerMaxHealth;
+        float opponentHealth;
+        float opponentMaxHealth;
+        float remainingSecond;
+        bool finished;
+        bool won;
     };
 
     using RenderState = std::atomic<std::shared_ptr<const RenderStateDTO>>;

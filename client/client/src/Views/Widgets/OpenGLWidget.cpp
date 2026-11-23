@@ -108,7 +108,18 @@ namespace client::views::widgets {
         if (_renderer && _renderState) {
             auto state = _renderState->load(
                std::memory_order_acquire
-           );
+            );
+            emit updateHud(
+                state->playerHealth,
+                state->playerMaxHealth,
+                state->opponentHealth,
+                state->opponentMaxHealth,
+                state->remainingSecond
+            );
+
+            if (state->finished)
+                emit gameFinished(state->won);
+
             _renderer->render(state);
         }
     }

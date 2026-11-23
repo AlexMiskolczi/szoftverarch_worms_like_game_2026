@@ -167,10 +167,16 @@ namespace client::views {
             &QPushButton::clicked,
             this,
             [this]() {
-                if (const auto value = selectedChallengeId()) {
-                    emit acceptChallenge(*value);
-                }
-            }
+               const auto* item = gamesList_->currentItem();
+                if (!item)
+                    return;
+
+                const auto challengeId = item->data(Qt::UserRole).toString().toStdString();
+                const auto mapId = item->data(Qt::UserRole + 1).toString().toStdString();
+                const auto turnSeconds = item->data(Qt::UserRole + 2).toInt();
+                const auto weaponCount = item->data(Qt::UserRole + 3).toInt();
+                emit acceptChallenge(challengeId,mapId,turnSeconds, weaponCount);
+           }
         );
 
         connect(
@@ -206,10 +212,24 @@ namespace client::views {
 
                 auto* item = new QListWidgetItem(gamesList_);
 
-                // Az ID-t továbbra is itt tároljuk
                 item->setData(
                     Qt::UserRole,
                     QString::fromStdString(challenge.id)
+                );
+
+                item->setData(
+                    Qt::UserRole + 1,
+                    QString::fromStdString(challenge.mapId)
+                );
+
+                item->setData(
+                    Qt::UserRole + 2,
+                    challenge.turnSeconds
+                );
+
+                item->setData(
+                    Qt::UserRole + 3,
+                    challenge.weaponCount
                 );
 
                 item->setSizeHint(QSize(0, 88));

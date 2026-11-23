@@ -51,13 +51,15 @@ namespace client::networking {
 
 		running = false;
 
-		if(networkThread.joinable()) {
+		if (networkThread.joinable()) {
 			networkThread.join();
-		}	
+		}
+
 		if (_peer) {
-			enet_peer_disconnect(_peer, 0);
+			enet_peer_disconnect_now(_peer, 0);
 			_peer = nullptr;
 		}
+
 		if (_client) {
 			enet_host_destroy(_client);
 			_client = nullptr;

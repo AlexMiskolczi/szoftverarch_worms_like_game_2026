@@ -42,6 +42,13 @@ namespace client::controllers {
 
         connect(
             _window->openGLView(),
+            &views::OpenGLView::exitToMain,
+            this,
+            &GameController::handleGameEnd
+        );
+
+        connect(
+            _window->openGLView(),
             &views::OpenGLView::keyPressed,
             this,
             &GameController::handleKeyPressed
@@ -124,6 +131,15 @@ namespace client::controllers {
         emit hideOverlayRequested();
     }
 
+
+    void GameController::handleGameEnd() {
+        _gamePaused = false;
+        _gameModel->stop();
+        _gameModel.reset();
+        _gameNetworkClient->disconnect();
+        _gameNetworkClient.reset();
+    }
+
     void GameController::handleForfeit() {
         _gamePaused = false;
         _gameModel->stop();
@@ -132,10 +148,10 @@ namespace client::controllers {
         _gameNetworkClient.reset();
     }
 
-    void GameController::startGame(const std::string& host, unsigned int port) {
+    void GameController::startGame(const std::string& host, unsigned int port, const std::string& mapId, float roundDuration, int weaponCount) {
         _gameNetworkClient = std::make_unique<networking::NetworkClient>(host, port);
         emit navigateRequested(views::ViewId::CharacterSelection);
-        _gameModel = std::make_unique<model::GameModel>(*_gameNetworkClient, _appController.getUserId());
+        _gameModel = std::make_unique<model::GameModel>(*_gameNetworkClient, _appController.getUserId(), mapId, roundDuration, weaponCount);
         _renderState->store(nullptr, std::memory_order::release);
         _gameModel->setRenderState(_renderState);
         auto assetsToStoreOnGPU = _gameModel->init();
@@ -150,7 +166,6 @@ namespace client::controllers {
         auto eventSender = _gameModel->getEventSender();
 
 
-        //TODO: remove opponent
         switch (key) {
             case Qt::Key_A: {
                 eventSender.post(model::events::KeyEvent{
@@ -228,19 +243,6 @@ namespace client::controllers {
                     emit hideOverlayRequested();
                 }
                 _gamePaused = !_gamePaused;
-                break;
-            }
-            case Qt::Key_I: {
-                model::events::InitEvent test {
-                    .playerEntityId = 10,
-                    .playerCharacterIndex = 2,
-                    .playerPosition = {5,5},
-                    .opponentEntityId = 500000,
-                    .opponentCharacterIndex = 1,
-                    .opponentPosition = {-5, 5}
-                };
-
-                eventSender.post(test);
                 break;
             }
 

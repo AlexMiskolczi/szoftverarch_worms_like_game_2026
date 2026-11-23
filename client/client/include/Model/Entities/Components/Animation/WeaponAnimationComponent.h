@@ -41,6 +41,10 @@ namespace client::model::entities::components {
         [[nodiscard]] float getOffsetX() const override;
         [[nodiscard]] float getOffsetY() const override;
         [[nodiscard]] glm::vec2 getSpriteSize() const override;
+        [[nodiscard]] uint8_t getAnimationType() const;
+        [[nodiscard]] float getAnimationTime() const;
+        void setAnimationType(uint8_t type);
+        void setAnimationTime(float time);
 
 
     private:

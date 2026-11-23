@@ -49,17 +49,19 @@ namespace client::model::events {
         float damage;
     };
 
+    //Added
     struct DestroyEntityEvent {
         uint64_t entityId;
     };
 
-
+    //Added
     struct SpawnWeaponEvent {
         glm::vec2 position;
         uint32_t weaponId;
         uint64_t entityId;
     };
 
+    //added
     struct InitEvent {
         uint64_t playerEntityId;
         uint32_t playerCharacterIndex;
@@ -69,6 +71,7 @@ namespace client::model::events {
         glm::vec2 opponentPosition;
     };
 
+    //added
     struct PlayerEntitySnapshotEvent {
         uint64_t entityId;
         glm::vec2 position;
@@ -81,12 +84,13 @@ namespace client::model::events {
         uint8_t weaponAnimationType = std::numeric_limits<uint8_t>::max();
     };
 
+    //Added
     struct WeaponPickupEvent {
         uint64_t playerEntityId;
         uint64_t weaponEntityId;
     };
 
-
+    //added
     struct CharacterSelectedEvent {
         uint32_t characterIndex;
         float speed;
@@ -94,18 +98,22 @@ namespace client::model::events {
         float health;
     };
 
+    //added
     struct ReadyEvent {
         uint64_t playerId;
     };
 
+    //added
     struct StartRoundEvent {
         uint64_t playerId;
     };
 
+    //added
     struct EndRoundEvent {
         uint64_t playerId;
     };
 
+    //added
     struct EndGameEvent {
         bool win;
     };
