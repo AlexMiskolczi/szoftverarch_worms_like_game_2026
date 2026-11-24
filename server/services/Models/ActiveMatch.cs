@@ -2,6 +2,7 @@ using Worms.Server.Services.Models.Network;
 
 namespace Worms.Server.Services.Models;
 
+/// <summary>High-level match phase for ActiveMatchService.</summary>
 public enum ActiveMatchPhase
 {
     WaitingForPeers,
@@ -10,6 +11,7 @@ public enum ActiveMatchPhase
     Finished
 }
 
+/// <summary>Mutable in-memory state for one two-player match.</summary>
 public sealed class ActiveMatch
 {
     public required string MatchId { get; init; }

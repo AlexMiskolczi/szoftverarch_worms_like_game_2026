@@ -5,11 +5,13 @@ using Worms.Server.Services.Models;
 
 namespace Worms.Server.Services.Implementations;
 
+/// <summary>In-memory lobby challenges with 60s create long-poll.</summary>
 public class LobbyService(IOptions<MatchOptions> matchOptions) : ILobbyService
 {
     private readonly ConcurrentDictionary<Guid, Challenge> _challenges = new();
     private readonly MatchOptions _match = matchOptions.Value;
 
+    /// <inheritdoc />
     public async Task<ChallengeResult> CreateAndWaitAsync(
         int fromUserId,
         int toUserId,
@@ -54,11 +56,13 @@ public class LobbyService(IOptions<MatchOptions> matchOptions) : ILobbyService
         }
     }
 
+    /// <inheritdoc />
     public IReadOnlyList<Challenge> GetPendingChallenges(int userId) =>
         _challenges.Values
             .Where(c => c.ToUserId == userId && c.Status == ChallengeStatus.Pending)
             .ToList();
 
+    /// <inheritdoc />
     public ChallengeResult? Accept(Guid challengeId, int _, IActiveMatchService matches)
     {
         if (!_challenges.TryGetValue(challengeId, out var challenge))
@@ -96,6 +100,7 @@ public class LobbyService(IOptions<MatchOptions> matchOptions) : ILobbyService
         return result;
     }
 
+    /// <inheritdoc />
     public ChallengeResult? Reject(Guid challengeId, int _)
     {
         if (!_challenges.TryGetValue(challengeId, out var challenge))

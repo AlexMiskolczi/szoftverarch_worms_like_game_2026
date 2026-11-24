@@ -4,8 +4,10 @@ using Worms.Server.Services.Interfaces;
 
 namespace Worms.Server.Api.Endpoints;
 
+/// <summary>HTTP register and login routes.</summary>
 public static class AuthEndpoints
 {
+    /// <summary>Maps POST /api/auth/register and /login.</summary>
     public static void MapAuthEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auth").WithTags("Auth");
