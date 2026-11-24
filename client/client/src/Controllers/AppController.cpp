@@ -7,7 +7,8 @@
 #include <QFutureWatcher>
 
 namespace client::controllers {
-    AppController::AppController(window::MainWindow* window, QObject* parent): QObject(parent), window_(window), _httpRepository("127.0.0.1", 5000) {
+    AppController::AppController(window::MainWindow* window, MapEditorController& editorCont, QObject* parent):
+    QObject(parent), window_(window), _httpRepository("127.0.0.1", 5000), _editorCont(editorCont) {
         //Login view login reuestet kiszolgálja a kontroller.
         connect(
             window_->loginView(), 
@@ -76,6 +77,14 @@ namespace client::controllers {
             &AppController::backToMainMenu
         );
 
+        //Naavigáció meccs végén
+        connect(
+            window_->openGLView(),
+            &views::OpenGLView::exitToMain,
+            this,
+            &AppController::backToMainMenu
+        );
+
         //Match setup
 
         connect(
@@ -115,14 +124,14 @@ namespace client::controllers {
                     watcher,
                     &QFutureWatcher<repositories::HttpRepository::Result>::finished,
                     this,
-                    [this, watcher] () {
+                    [this, watcher, selectedMap, turnLength, weaponCount] () {
                         const auto result = watcher->result();
                         watcher->deleteLater();
 
                         if (result.success) {
                             window_->matchSetupView()->completeSend(true, "Opponent accepted the request!");
                             auto hostPort = std::get<std::pair<std::string, unsigned int>>(result.data.value());
-                            emit startMatch(hostPort.first, hostPort.second);
+                            emit startMatch(hostPort.first, hostPort.second, selectedMap.toStdString(), static_cast<float>(turnLength), weaponCount);
                         }
                         else {
                             window_->matchSetupView()->completeSend(false, "Opponent rejected the request!");
@@ -187,13 +196,13 @@ namespace client::controllers {
             window_->mainMenuView(),
             &views::MainMenuView::acceptChallenge,
             this,
-            [this](const std::string& challengeId) {
+            [this](const std::string& challengeId, const std::string& mapid, int turnDuration, int weaponCount) {
                 auto result = _httpRepository.acceptChallenge(challengeId, _userId);
                 if (!result.success) {
                     emit challengeViewErrorMessage("Failed to accept challenge!");
                 }
                 auto hostPort = std::get<std::pair<std::string, unsigned int>>(result.data.value());
-                emit startMatch(hostPort.first, hostPort.second);
+                emit startMatch(hostPort.first, hostPort.second, mapid, static_cast<float>(turnDuration), weaponCount);
             }
         );
 
@@ -204,6 +213,23 @@ namespace client::controllers {
             [this](const std::string& host, unsigned int port) {
                 emit navigateRequested(views::ViewId::Game);
             }
+        );
+
+        connect(
+            window_->mainMenuView(),
+            &views::MainMenuView::mapEditorRequested,
+            this,
+            [this] {
+                emit navigateRequested(views::ViewId::MapEditor);
+                _editorCont.startMapEditor();
+            }
+        );
+
+        connect(
+            &_editorCont,
+            &MapEditorController::backToMainMenu,
+            this,
+            &AppController::backToMainMenu
         );
 
     }

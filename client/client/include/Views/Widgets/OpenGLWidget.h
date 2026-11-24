@@ -25,14 +25,27 @@ namespace client::views::widgets {
 
         void loadRenderItems(const std::vector<std::variant<dto::GeometryDTO, dto::TextureDTO>>& dtos);
         void setRenderState(std::shared_ptr<dto::RenderState> renderState);
+        void setGameEventsEnabled(bool enabled);
 
     signals:
+        void rendererInitialized();
         void keyPressed(Qt::Key key);
         void keyReleased(Qt::Key key);
         void mousePressed(Qt::MouseButton button, glm::vec2 position, glm::vec2 viewportSize);
         void mouseReleased(Qt::MouseButton button,glm::vec2 position);
         void mouseMoved(glm::vec2 position);
         void loadingFinished();
+        void updateHud(
+            float playerHealth,
+            float playerMaxHealth,
+            float opponentHealth,
+            float opponentMaxHealth,
+            float remainingSecond
+        );
+        void gameFinished(bool won);
+
+    public slots:
+        void clearAssets();
 
     protected:
         void initializeGL() override;
@@ -47,6 +60,7 @@ namespace client::views::widgets {
         void mouseMoveEvent(QMouseEvent* event) override;
 
     private:
+        bool _gameEventsEnabled = true;
         QTimer* _renderTimer = nullptr;
         std::unique_ptr<rendering::OpenGLRenderer> _renderer;
         std::shared_ptr<dto::RenderState> _renderState = nullptr;

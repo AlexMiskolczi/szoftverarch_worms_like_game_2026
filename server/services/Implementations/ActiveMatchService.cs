@@ -95,6 +95,11 @@ public sealed class ActiveMatchService(
                 match.PlayerAConnected = false;
             else if (info.UserId == match.PlayerBUserId)
                 match.PlayerBConnected = false;
+
+            if(match.Phase != ActiveMatchPhase.Finished) {
+                var target = match.PlayerAConnected ? match.PlayerAUserId : match.PlayerBUserId;
+                Transport.SendTo(target, new EndGameEvent(Win: true));
+            }
         }
     }
 
@@ -215,7 +220,8 @@ public sealed class ActiveMatchService(
     /// <summary>Relays snapshots, tracks HP, and ends the match at health &lt;= 0.</summary>
     private void OnSnapshot(ActiveMatch match, int userId, PlayerEntitySnapshotEvent snap)
     {
-        RelayIfActive(match, userId, snap);
+        //RelayIfActive(match, userId, snap);
+        RelayAllways(match, userId, snap);
 
         if (match.PlayerAEntityId == snap.EntityId)
             match.PlayerAHealth = snap.Health;
@@ -253,6 +259,21 @@ public sealed class ActiveMatchService(
         if (isA != activeIsA)
             return;
 
+        var other = isA ? match.PlayerBUserId : match.PlayerAUserId;
+        Transport.SendTo(other, ev);
+    }
+
+    /// <summary>
+    /// Sends events to other player, regardless of activiti -> needed for snapshots
+    /// </summary>
+    /// <param name="match"></param>
+    /// <param name="userId"></param>
+    /// <param name="ev"></param>
+    private void RelayAllways(ActiveMatch match, int userId, NetworkEvent ev)
+    {
+        if (match.Phase != ActiveMatchPhase.InProgress)
+            return;
+        var isA = userId == match.PlayerAUserId;
         var other = isA ? match.PlayerBUserId : match.PlayerAUserId;
         Transport.SendTo(other, ev);
     }

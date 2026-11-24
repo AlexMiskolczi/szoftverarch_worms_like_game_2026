@@ -95,4 +95,20 @@ namespace client::model::entities::components {
         }
         return {0,0};
     }
+
+    uint8_t PlayerAnimationComponent::getAnimationType() const {
+        return static_cast<uint8_t>(_selectedAnimationType);
+    }
+
+    float PlayerAnimationComponent::getAnimationTime() const {
+        return _currentAnimationTime;
+    }
+
+    void PlayerAnimationComponent::setAnimationTime(float time){
+        _currentAnimationTime = time;
+    }
+
+    void PlayerAnimationComponent::setAnimationType(uint8_t type) {
+        _selectedAnimationType = static_cast<PlayerAnimationTypes>(type);
+    }
 }

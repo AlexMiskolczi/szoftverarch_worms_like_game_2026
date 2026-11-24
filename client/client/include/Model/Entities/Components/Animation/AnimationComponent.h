@@ -22,6 +22,11 @@ namespace client::model::entities::components {
         [[nodiscard]] bool isFacingRight() const {
             return _facingRight;
         }
+
+        void setFacingRight(bool value) {
+            _facingRight = value;
+        }
+
     protected:
         bool _facingRight = true;
     };

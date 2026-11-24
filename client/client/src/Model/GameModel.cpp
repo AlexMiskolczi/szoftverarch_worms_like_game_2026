@@ -1,9 +1,11 @@
 #include "Model/GameModel.h"
-
 #include <iostream>
 #include <ostream>
 #include <QFile>
-
+#include <vector>
+#include <algorithm>
+#include <random>
+#include <stdexcept>
 #include "Model/Entities/Components/Transform/TransformComponent.h"
 #include <qimage.h>
 #include <set>
@@ -20,9 +22,14 @@
 #include "Model/Entities/Components/Input/WeaponInputHandlerComponent.h"
 #include "Model/Entities/Components/Physics/PlayerPhysicsComponent.h"
 #include "Model/Entities/Components/Physics/ProjectilePhysicsComponent.h"
+#include <glm/glm.hpp>
+#include "Model/Entities/Components/Data/DamageDataComponent.h"
+#include "Model/Entities/Components/Data/PlayerDataComponent.h"
+
 
 namespace client::model {
-    GameModel::GameModel(networking::NetworkClient& networkClient, uint32_t playerId): _networkClient(networkClient), _playerId(playerId) {
+    GameModel::GameModel(networking::NetworkClient& networkClient, uint32_t playerId, const std::string& mapId, float roundDuration, int weaponCount):
+    _networkClient(networkClient), _playerId(playerId), _mapId(mapId), _roundDuration(roundDuration), _weaponCount(weaponCount), _httpRepository("127.0.0.1", 5000) {
         _renderableFactory = std::make_unique<entities::components::RenderableComponentFactory>();
         _collisionHandler = std::make_unique<systems::CollisionHandler>();
     }
@@ -76,13 +83,14 @@ namespace client::model {
             float dt = std::chrono::duration<float>(currentTime - lastTime).count();
             lastTime = currentTime;
 
-
+            handleTurnTime(dt);
             updateWeaponStates(dt);
             _eventReactor.handleEvents();
             updateEntityPositions(dt);
             handleCollisions();
             updateJumpStates(dt);
             updateAnimations(dt);
+            emitPlayerEntitySnapshot();
             updateRenderState();
 
         }
@@ -92,6 +100,11 @@ namespace client::model {
         _destroyEntitySubscription.reset();
         _initialStateSubscription.reset();
         _outgoingSubscriptions.clear();
+        _consolidateOpponentEntitySnapshotSubscription.reset();
+        _turnSubscription.reset();
+        _gameFinishedSubscription.reset();
+        _spawnWeaponSubscription.reset();
+        _weaponPickUpSubscription.reset();
     }
 
     void GameModel::initEventListeners() {
@@ -148,6 +161,46 @@ namespace client::model {
             }
         );
 
+        _consolidateOpponentEntitySnapshotSubscription.reset();
+        _consolidateOpponentEntitySnapshotSubscription = _eventReactor.subscribe<events::PlayerEntitySnapshotEvent>(
+            [this](const events::PlayerEntitySnapshotEvent& event, events::EventOrigin origin) {
+                if (origin == events::EventOrigin::NETWORK) {
+                    consolidateOpponentEntitySnapshot(event);
+                }
+            }
+        );
+
+        _turnSubscription.reset();
+        _turnSubscription = _eventReactor.subscribe<events::StartRoundEvent>(
+            [this](const events::StartRoundEvent& event, events::EventOrigin origin) {
+                if (origin == events::EventOrigin::NETWORK) {
+                    handleTurnStart(event);
+                }
+            }
+        );
+
+        _gameFinishedSubscription.reset();
+        _gameFinishedSubscription = _eventReactor.subscribe<events::EndGameEvent> (
+            [this](const events::EndGameEvent& event, events::EventOrigin origin) {
+                if (origin == events::EventOrigin::NETWORK) {
+                    handleGameEnd(event);
+                }
+            }
+        );
+
+        _spawnWeaponSubscription.reset();
+        _spawnWeaponSubscription = _eventReactor.subscribe<events::SpawnWeaponEvent>(
+            [this](const events::SpawnWeaponEvent& event, events::EventOrigin origin) {
+                handleWeaponSpawnEvent(event);
+            }
+        );
+
+        _weaponPickUpSubscription.reset();
+        _weaponPickUpSubscription = _eventReactor.subscribe<events::WeaponPickupEvent>(
+            [this](const events::WeaponPickupEvent& event, events::EventOrigin origin) {
+                handleWeaponPickUp(event);
+            }
+        );
     }
 
     void GameModel::spawnProjectile(const events::SpawnProjectileEvent &event) {
@@ -184,14 +237,19 @@ namespace client::model {
         entity->emplaceComponent<entities::components::ProjectilePhysicsComponent>(transformComponent, event.direction * event.velocity);
         entity->emplaceComponent<entities::components::RigidBodyComponent>(entities::systems::CircleShape());
         entity->emplaceComponent<entities::components::ProjectileAnimationComponent>(animations, _eventReactor, *entity);
+        entity->emplaceComponent<entities::components::DamageDataComponent>(event.damage, event.ignoreEntity);
 
         _entities.emplace(_nextEntityId, std::move(entity));
-
-        std::cout << "Spawn projectile" << std::endl;
     }
 
     void GameModel::spawnHitField(const events::SpawnHitFieldEvent &event) {
-        std::cout << "Spawn hitfield" << std::endl;
+        auto entity = std::make_unique<entities::Entity>(++_nextEntityId, entities::EntityType::HITFIELD);
+        auto& transformComponent = entity->emplaceComponent<entities::components::TransformComponent>();
+        transformComponent.setPosition(event.startPosition);
+        entity->emplaceComponent<entities::components::RigidBodyComponent>(entities::systems::CircleShape());
+        entity->emplaceComponent<entities::components::DamageDataComponent>(event.damage, event.ignoreEntity);
+
+        _entities.emplace(_nextEntityId, std::move(entity));
     }
 
     void GameModel::destroyEntity(const events::DestroyEntityEvent &event) {
@@ -203,6 +261,7 @@ namespace client::model {
             return;
 
         _nextEntityId = event.playerEntityId;
+        _nextEntityId++;
 
         auto animationDefinition = createPlayerAnimationDefinition();
         auto wormConfigJson = loadWormConfig();
@@ -227,7 +286,8 @@ namespace client::model {
         transformComponent.setPosition(event.playerPosition);
         auto& movementComponent = wormEntity->emplaceComponent<entities::components::MovementComponent>();
         auto& inputHandler = wormEntity->emplaceComponent<entities::components::PlayerInputHandlerComponent>(movementComponent);
-        inputHandler.subscribe(_eventReactor);
+        wormEntity->emplaceComponent<entities::components::PlayerDataComponent>(configForPlayer["health"].get<float>());
+        inputHandler.subscribe(_eventReactor, _onTurn);
         wormEntity->emplaceComponent<entities::components::PlayerPhysicsComponent>(
             movementComponent,
             transformComponent,
@@ -237,6 +297,7 @@ namespace client::model {
         wormEntity->emplaceComponent<entities::components::RigidBodyComponent>(entities::systems::CircleShape());
         wormEntity->emplaceComponent<entities::components::PlayerAnimationComponent>(animationDefinition);
         _entities.emplace(event.playerEntityId, std::move(wormEntity));
+        _playerEntityId = event.playerEntityId;
         
 
 
@@ -248,15 +309,106 @@ namespace client::model {
         auto& transformComponentOpponent = wormEntityOpponent->emplaceComponent<entities::components::TransformComponent>();
         transformComponentOpponent.setPosition(event.opponentPosition);
         wormEntityOpponent->emplaceComponent<entities::components::RigidBodyComponent>(entities::systems::CircleShape());
+        wormEntityOpponent->emplaceComponent<entities::components::PlayerDataComponent>(configForOpponent["health"].get<float>());
         wormEntityOpponent->emplaceComponent<entities::components::PlayerAnimationComponent>(animationDefinition);
         _entities.emplace(event.opponentEntityId, std::move(wormEntityOpponent));
+        _opponentEntityId = event.opponentEntityId;
 
         _initDone = true;
         _networkClient.repository.pushOutgoingMessage({events::ReadyEvent{_playerId}});
     }
 
 
-    void GameModel::preloadAllTexturesAndCommonGeometries(/*TODO::DTO Repository-ból, összes geom és texture adat*/) {
+    void GameModel::consolidateOpponentEntitySnapshot(const events::PlayerEntitySnapshotEvent &event) {
+        auto entityIt = _entities.find(event.entityId);
+        if (entityIt == _entities.end()) {
+            return;
+        }
+
+        auto& entity = entityIt->second;
+
+        auto* transformComponent = entity->getComponent<entities::components::TransformComponent>();
+        auto* animationComponent = entity->getComponent<entities::components::PlayerAnimationComponent>();
+        auto* dataComponent = entity->getComponent<entities::components::PlayerDataComponent>();
+
+        dataComponent->setHealth(event.health);
+        transformComponent->setPosition(event.position);
+        animationComponent->setAnimationType(event.animationType);
+        animationComponent->setAnimationTime(event.currentAnimationTime);
+        animationComponent->setFacingRight(event.facingRight);
+
+        auto childEntityIt = std::ranges::find_if(
+                _entities.begin(), _entities.end(),
+                [&](const auto& item) {
+                    if (item.second->hasOwner())
+                        return item.second->getOwner().getId() == event.entityId;
+                    return false;
+                }
+            );
+        if (childEntityIt != _entities.end()) {
+            auto childAnimComponent = childEntityIt->second->getComponent<entities::components::WeaponAnimationComponent>();
+            childAnimComponent->setFacingRight(event.facingRight);
+            childAnimComponent->setAnimationTime(event.weaponAnimationTime);
+            childAnimComponent->setAnimationType(event.weaponAnimationType);
+        }
+    }
+
+
+    void GameModel::handleTurnStart(const events::StartRoundEvent &event) {
+        if (event.playerId != _playerEntityId)
+            return;
+
+        if (_onTurn)
+            return;
+
+        _currentRoundDuration = _roundDuration;
+        _onTurn = true;
+    }
+
+    void GameModel::handleGameEnd(const events::EndGameEvent &event) {
+        _gameFinished = true;
+        _won = event.win;
+    }
+
+    void GameModel::handleWeaponSpawnEvent(const events::SpawnWeaponEvent &event) {
+        _weaponCount--;
+        auto config = loadWeaponConfig();
+
+        for (const auto& item: config) {
+            if (item["id"].get<uint32_t>() == event.weaponId) {
+                createWeaponEntity(
+                    event.entityId,
+                    event.position,
+                    item["damage"].get<float>(),
+                    item["type"].get<std::string>() != "projectile",
+                    item["projectile"].get<std::string>(),
+                    10.f,
+                    3,
+                    item["useCount"].get<uint32_t>(),
+                    item["spriteSheet"].get<std::string>()
+                );
+                break;
+            }
+        }
+    }
+
+    void GameModel::handleWeaponPickUp(const events::WeaponPickupEvent &event) {
+        auto playerIt = _entities.find(event.playerEntityId);
+        auto weaponIt = _entities.find(event.weaponEntityId);
+        if (playerIt == _entities.end() || weaponIt == _entities.end()) {
+            return;
+        }
+
+        weaponIt->second->removeComponent<entities::components::TransformComponent>();
+        weaponIt->second->removeComponent<entities::components::RigidBodyComponent>();
+        if (event.playerEntityId != _playerEntityId) {
+            weaponIt->second->removeComponent<entities::components::WeaponInputHandlerComponent>();
+        }
+        weaponIt->second->setOwner(playerIt->second.get());
+    }
+
+
+    void GameModel::preloadAllTexturesAndCommonGeometries() {
 
         _availableTexturesMap.insert({
             ":/images/background.png",
@@ -323,64 +475,16 @@ namespace client::model {
         _entities.emplace(backgroundId, std::move(entity));
     }
 
-    void GameModel::createTerrainEntity(/*TODO:: DTO Repository-ból*/) {
+    void GameModel::createTerrainEntity() {
         //Ez csak egyszer fut.
         auto terrainTexture = _availableTexturesMap[":/images/terain.png"];
         auto terrainEntity = std::make_unique<entities::Entity>(mapId, entities::EntityType::MAP);
         terrainEntity->emplaceComponent<entities::components::RenderComponent>(_texturedSplineGeometryId, terrainTexture.id);
         auto& transformComponent3 = terrainEntity->emplaceComponent<entities::components::TransformComponent>();
-        transformComponent3.setPosition({-10.f, -10.f});
+        transformComponent3.setPosition({ -_width / 2.0f, -_height / 2.0f});
         terrainEntity->emplaceComponent<entities::components::RigidBodyComponent>(entities::systems::PolylineShape(_terrainPoints));
         _entities.emplace(mapId, std::move(terrainEntity));
     }
-
-    // void GameModel::createPlayerEntity(bool opponent) {
-    //     auto wormTexture = _availableTexturesMap[":/images/worm.png"];
-    //     auto wormEntity = std::make_unique<entities::Entity>(++_nextEntityId, entities::EntityType::PLAYER);
-    //     wormEntity->emplaceComponent<entities::components::RenderComponent>(_animatedTexturedGeometryId, wormTexture.id);
-    //     auto& transformComponent2 = wormEntity->emplaceComponent<entities::components::TransformComponent>();
-    //     if (opponent) {
-    //         transformComponent2.setPosition({-5.f, -5.f});
-    //     }
-    //     else {
-    //         transformComponent2.setPosition({5.f,5.f});
-    //     }
-    //     auto& movementComponent = wormEntity->emplaceComponent<entities::components::MovementComponent>();
-    //     wormEntity->emplaceComponent<entities::components::PlayerInputHandlerComponent>(movementComponent, opponent);
-    //     wormEntity->emplaceComponent<entities::components::PlayerPhysicsComponent>(movementComponent, transformComponent2, 2.0f, 10.0f);
-    //     wormEntity->emplaceComponent<entities::components::RigidBodyComponent>(entities::systems::CircleShape());
-    //     wormEntity->emplaceComponent<entities::components::PlayerAnimationComponent>(animations);
-    //
-    //     _entities.emplace(_nextEntityId, std::move(wormEntity));
-    //
-    //     //TEST
-    //     if (!opponent)
-    //         // createWeaponEntity(
-    //         //     10.f,
-    //         //     true,
-    //         //     "",
-    //         //     0.f,
-    //         //     1.f,
-    //         //     4,
-    //         //     ":/images/melee_weapon.png",
-    //         //     *_entities[_nextEntityId],
-    //         //     false
-    //         // );
-    //         createWeaponEntity(
-    //             10.f,
-    //             false,
-    //             ":/images/projectile.png",
-    //             10.f,
-    //             3.f,
-    //             3,
-    //             ":/images/weapon_projectile.png",
-    //             *_entities[_nextEntityId],
-    //             false
-    //         );
-    //
-    //
-    //
-    // }
 
 
     entities::components::PlayerAnimationComponent::PlayerAnimationDefinition GameModel::createPlayerAnimationDefinition() {
@@ -421,7 +525,6 @@ namespace client::model {
             .looped = true
         };
 
-        //TODO: Die Animation
         entities::components::PlayerAnimationComponent::PlayerAnimationStateDefinition die{
             .offsetX = 0.0f,
             .offsetY = 0.0f,
@@ -447,7 +550,22 @@ namespace client::model {
         QFile file(":/config/characterConfig.json");
 
         if (!file.open(QIODevice::ReadOnly)) {
-            throw std::runtime_error("Cannot open characters.json");
+            throw std::runtime_error("Cannot open characterConfig.json");
+        }
+
+        QByteArray data = file.readAll();
+
+        return nlohmann::json::parse(
+            data.constData(),
+            data.constData() + data.size()
+        );
+    }
+
+    nlohmann::json GameModel::loadWeaponConfig() {
+        QFile file(":/config/weaponConfig.json");
+
+        if (!file.open(QIODevice::ReadOnly)) {
+            throw std::runtime_error("Cannot open weaponConfig.json");
         }
 
         QByteArray data = file.readAll();
@@ -460,16 +578,18 @@ namespace client::model {
 
 
     void GameModel::createWeaponEntity(
+            entities::Entity::EntityId id,
+            const glm::vec2& position,
             float damage,
             bool melee,
             const std::string& projectileTexture,
             float projectileSpeed,
             float projectileCooldown,
             uint32_t useCount,
-            const std::string& texturePath,
-            entities::Entity& owner,
-            bool opponent
+            const std::string& texturePath
     ) {
+
+        std::cout << "weapon cerated" << std::endl;
 
         entities::components::WeaponAnimationComponent::WeaponAnimationStateDefinition idle{
             .offsetX = 0.0f,
@@ -505,7 +625,7 @@ namespace client::model {
         };
 
         auto texture = _availableTexturesMap[texturePath];
-        auto entity = std::make_unique<entities::Entity>(++_nextEntityId, entities::EntityType::WEAPON, &owner);
+        auto entity = std::make_unique<entities::Entity>(id, entities::EntityType::WEAPON);
         entity->emplaceComponent<entities::components::WeaponAnimationComponent>(animations, _eventReactor, *entity);
         entity->emplaceComponent<entities::components::RenderComponent>(_animatedTexturedGeometryId, texture.id);
         entity->emplaceComponent<entities::components::WeaponStateComponent>(
@@ -516,13 +636,17 @@ namespace client::model {
             projectileCooldown,
             useCount
         );
-        entity->emplaceComponent<entities::components::WeaponInputHandlerComponent>(*entity, _eventReactor);
+        auto& inputHandler = entity->emplaceComponent<entities::components::WeaponInputHandlerComponent>(*entity, _eventReactor);
+        inputHandler.subscribe(_eventReactor, _onTurn);
+        entity->emplaceComponent<entities::components::RigidBodyComponent>(entities::systems::CircleShape(0.5f));
+        auto& transformComponent = entity->emplaceComponent<entities::components::TransformComponent>();
+        transformComponent.setPosition(position);
 
-        _entities.emplace(_nextEntityId, std::move(entity));
+        _entities.emplace(id, std::move(entity));
     }
 
 
-    void GameModel::createBarrierEntity(const glm::vec2& pos, const std::vector<glm::vec2>& points/*TODO:: DTO Repository-ból*/) {
+    void GameModel::createBarrierEntity(const glm::vec2& pos, const std::vector<glm::vec2>& points) {
         auto barrier = std::make_unique<entities::Entity>(++_nextEntityId, entities::EntityType::BARRIER);
         auto &BarrierTransform = barrier->emplaceComponent<entities::components::TransformComponent>();
         BarrierTransform.setPosition(pos);
@@ -537,38 +661,23 @@ namespace client::model {
 
     //Setup from controller thread(Demo, needs repository for backend)
     std::vector<std::variant<dto::GeometryDTO, dto::TextureDTO> > GameModel::init() {
-        //TODO pass in from http call or query here directly
-        std::vector<glm::vec2> terrainPoints {
-            { 0.0f,  4.0f },
-            { 1.0f,  4.2f },
-            { 2.0f,  4.8f },
-            { 3.0f,  5.5f },
-            { 4.0f,  5.8f },
-            { 5.0f,  5.4f },
-            { 6.0f,  4.6f },
-            { 7.0f,  3.8f },
-            { 8.0f,  3.5f },
-            { 9.0f,  3.9f },
-            {10.0f,  4.7f },
-            {11.0f,  5.2f },
-            {12.0f,  5.0f },
-            {13.0f,  4.3f },
-            {14.0f,  4.0f },
-            {15.0f,  4.2f },
-            {20.0f,  9.5f}
-        };
 
-        _terrainPoints = alg::chaikin::chaikinSmooth(terrainPoints, 3);
-        _width = 20.f;
-        _height = 20.f;
+        auto mapLoaded = _httpRepository.LoadMap(_mapId);
+        if (!mapLoaded.success) {
+            throw std::runtime_error(mapLoaded.error);
+        }
+
+        auto dto = std::get<dto::MapDTO>(mapLoaded.data.value());
+
+        _terrainPoints = alg::chaikin::chaikinSmooth(dto.controlPoints, 3);
+        _width = static_cast<float>(dto.width);
+        _height = static_cast<float>(dto.height);
 
         _camera = std::make_unique<camera::Camera>(_width, _height);
 
         preloadAllTexturesAndCommonGeometries();
         createBackgroundEntity();
         createTerrainEntity();
-        // createPlayerEntity(false);
-        // createPlayerEntity(true);
         createBarrierEntity({-_width/ 2, 0.f}, leftBarrierPoints);
         createBarrierEntity({_width/ 2, 0.f}, rightBarrierPoints);
 
@@ -609,7 +718,7 @@ namespace client::model {
         });
 
         for (const auto& collision : collisions) {
-            _collisionHandler->handleCollision(collision);
+            _collisionHandler->handleCollision(collision, _eventReactor);
         }
     }
 
@@ -645,7 +754,22 @@ namespace client::model {
         state->projection = _camera->getP();
         state->view = _camera->getV();
 
-        for (const auto& entity : _entities | std::views::values) {
+        std::vector<entities::Entity*> sortedEntities;
+        sortedEntities.reserve(_entities.size());
+
+        for (const auto& [id, entity] : _entities) {
+            sortedEntities.push_back(entity.get());
+        }
+
+        std::ranges::sort(
+            sortedEntities,
+            {},
+            [](const entities::Entity* entity) {
+                return static_cast<int>(entity->getType());
+            }
+        );
+
+        for (const auto& entity : sortedEntities) {
             auto* renderComponent = entity->getComponent<entities::components::RenderComponent>();
             auto* transformComponent = entity->getComponent<entities::components::TransformComponent>();
             auto* animationComponent = entity->getComponent<entities::components::AnimationComponent>();
@@ -701,10 +825,91 @@ namespace client::model {
             }
         }
 
+
+        if (auto playerIt = _entities.find(_playerEntityId); playerIt != _entities.end()) {
+            if (auto* dataComponent = playerIt->second->getComponent<entities::components::PlayerDataComponent>()) {
+                state->playerHealth = dataComponent->getHealth();
+                state->playerMaxHealth = dataComponent->getMaxHealth();
+            }
+        }
+
+        if (auto opponentIt = _entities.find(_opponentEntityId); opponentIt != _entities.end()) {
+            if (auto* dataComponent = opponentIt->second->getComponent<entities::components::PlayerDataComponent>()) {
+                state->opponentHealth = dataComponent->getHealth();
+                state->opponentMaxHealth = dataComponent->getMaxHealth();
+            }
+        }
+
+        state->remainingSecond = _currentRoundDuration.count();
+        state->finished = _gameFinished;
+        state->won = _won;
+
         _renderState->store(
             std::move(state),
             std::memory_order::release
         );
+    }
+
+
+    void GameModel::emitPlayerEntitySnapshot() {
+        if (_playerEntityId != entities::Entity::INVALID_ENTITY_ID) {
+            auto entityIt = _entities.find(_playerEntityId);
+            if (entityIt == _entities.end()) {
+                return;
+            }
+
+            const auto& entity = entityIt->second;
+
+            auto* transformComponent = entity->getComponent<entities::components::TransformComponent>();
+            auto* animationComponent = entity->getComponent<entities::components::PlayerAnimationComponent>();
+            auto* dataComponent = entity->getComponent<entities::components::PlayerDataComponent>();
+
+            events::PlayerEntitySnapshotEvent event{};
+            event.entityId = _playerEntityId;
+            event.position = transformComponent->getPosition();
+            event.animationType = animationComponent->getAnimationType();
+            event.currentAnimationTime = animationComponent->getAnimationTime();
+            event.health = dataComponent->getHealth();
+            event.facingRight = animationComponent->isFacingRight();
+
+            auto childEntityIt = std::ranges::find_if(
+                _entities.begin(), _entities.end(),
+                [&](const auto& item) {
+                    if (item.second->hasOwner())
+                        return item.second->getOwner().getId() == _playerEntityId;
+                    return false;
+                }
+            );
+            if (childEntityIt != _entities.end()) {
+                auto childAnimComponent = childEntityIt->second->getComponent<entities::components::WeaponAnimationComponent>();
+                event.weaponAnimationType = childAnimComponent->getAnimationType();
+                event.weaponAnimationTime = childAnimComponent->getAnimationTime();
+            }
+
+            auto sender = _eventReactor.sender();
+            sender.post(event);
+        }
+    }
+
+    void GameModel::handleTurnTime(float dt) {
+        if (!_onTurn)
+            return;
+
+
+        _currentRoundDuration -= std::chrono::duration<float>(dt);
+        if (_currentRoundDuration.count() <= 0.0f) {
+            _onTurn = false;
+            auto playerEntityIt = _entities.find(_playerEntityId);
+            if (playerEntityIt != _entities.end()) {
+                auto* movementComp = playerEntityIt->second->getComponent<entities::components::MovementComponent>();
+                movementComp->setDirection({0, 0});
+            }
+            _currentRoundDuration = std::chrono::duration<float>(0);
+            auto sender = _eventReactor.sender();
+            sender.post(
+                events::EndRoundEvent(_playerEntityId)
+            );
+        }
     }
 
 

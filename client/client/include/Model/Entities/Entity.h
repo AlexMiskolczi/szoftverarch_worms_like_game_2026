@@ -12,18 +12,20 @@
 namespace client::model::entities {
 
     enum class EntityType {
-        MAP = 1,
-        PLAYER = 2,
-        PROJECTILE = 3,
+        BACKGROUND = 1,
+        MAP = 2,
+        PLAYER = 3,
         WEAPON = 4,
-        BACKGROUND = 5,
-        BARRIER = 6
+        PROJECTILE = 5,
+        BARRIER = 6,
+        HITFIELD = 7
     };
 
 
     class Entity {
     public:
         using EntityId = uint64_t;
+        static constexpr EntityId INVALID_ENTITY_ID = std::numeric_limits<EntityId>::max();
 
         explicit Entity(EntityId id, EntityType type, Entity* owner = nullptr) : _id(id), _type(type), _owner(owner) {}
 
@@ -49,6 +51,10 @@ namespace client::model::entities {
 
         [[nodiscard]] Entity& getOwner() const {
             return *_owner;
+        }
+
+        void setOwner(Entity* owner) {
+            _owner = owner;
         }
 
 

@@ -1,5 +1,4 @@
 #include "Model/Entities/Components/Input/WeaponInputHandlerComponent.h"
-
 #include "Model/Entities/Components/Animation/WeaponAnimationComponent.h"
 #include "Model/Entities/Components/Data/WeaponStateComponent.h"
 #include "Model/Entities/Components/Transform/TransformComponent.h"

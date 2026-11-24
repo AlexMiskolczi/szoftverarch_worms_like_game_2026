@@ -40,6 +40,7 @@ namespace client::rendering {
         void uploadUniform(handles::GpuProgramHandle program, const std::string& uniform, const handles::TextureHandle& texture);
         void uploadUniform(handles::GpuProgramHandle program, const std::string& uniform, uint32_t i);
 
+        void clearAssets();
     private:
         void loadGpuProgram(GPUProgramIds id, const std::string& vertexShader, const std::string& fragmentShader);
         static std::string loadShaderSource(const QString& path);

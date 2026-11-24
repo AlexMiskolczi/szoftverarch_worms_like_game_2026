@@ -16,6 +16,12 @@ public static class MapEndpoints
             return Results.Ok(new { maps = list.Select(ToDto).ToList() });
         }).WithTags("Maps");
 
+        app.MapGet("/api/map", async (string mapId, IMapRepository maps) =>
+        {
+            var map = await maps.GetByIdAsync(mapId);
+            return Results.Ok(new { map });
+        }).WithTags("Maps");
+
         app.MapPost("/api/maps", async (MapDto body, IMapRepository maps) =>
         {
             if (string.IsNullOrWhiteSpace(body.Id))

@@ -1,0 +1,196 @@
+QWidget#mapEditorRoot {
+    background-color: #10151e;
+}
+
+/* Panels */
+
+QFrame#mapEditorToolbar {
+    background-color: rgba(23, 30, 40, 225);
+    border: 2px solid rgba(255, 199, 105, 150);
+    border-radius: 20px;
+}
+
+QFrame#mapEditorViewport {
+    background-color: #080c16;
+    border: 2px solid rgba(255, 199, 105, 150);
+    border-radius: 5px;
+}
+
+QFrame#mapEditorFooter {
+    background-color: rgba(23, 30, 40, 225);
+    border: 1px solid rgba(255, 199, 105, 100);
+    border-radius: 10px;
+}
+
+QFrame#toolbarSeparator {
+    background-color: rgba(255, 199, 105, 70);
+    border: none;
+}
+
+/* Labels */
+
+QLabel#mapEditorTitle {
+    color: #fff4d6;
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    background: transparent;
+    border: none;
+}
+
+QLabel#mapEditorSubtitle {
+    color: #ded5c5;
+    font-size: 13px;
+    background: transparent;
+    border: none;
+}
+
+QLabel#fieldLabel {
+    color: #f5d69b;
+    font-size: 12px;
+    font-weight: 700;
+    background: transparent;
+    border: none;
+}
+
+QLabel#hintLabel {
+    color: #ded5c5;
+    font-size: 12px;
+    font-weight: 500;
+    background: transparent;
+    border: none;
+}
+
+/* Input */
+
+QLineEdit#mapNameEdit {
+    background-color: #101722;
+    color: #fff4d6;
+
+    border: 1px solid rgba(255, 199, 105, 120);
+    border-radius: 10px;
+
+    padding: 0px 14px;
+    min-height: 46px;
+
+    font-size: 14px;
+
+    selection-background-color: #f39a3d;
+    selection-color: #292018;
+}
+
+QLineEdit#mapNameEdit:hover {
+    border-color: #f5d69b;
+}
+
+QLineEdit#mapNameEdit:focus {
+    border-color: #ffbd65;
+}
+
+/* Resolution dropdown */
+
+QComboBox#resolutionComboBox {
+    background-color: #101722;
+    color: #fff4d6;
+
+    border: 1px solid rgba(255, 199, 105, 120);
+    border-radius: 10px;
+
+    padding: 0px 14px;
+    min-height: 46px;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+QComboBox#resolutionComboBox:hover {
+    border-color: #f5d69b;
+}
+
+QComboBox#resolutionComboBox:focus {
+    border-color: #ffbd65;
+}
+
+QComboBox#resolutionComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+
+    width: 30px;
+
+    background-color: rgba(255, 199, 105, 25);
+    border: none;
+
+    border-top-right-radius: 9px;
+    border-bottom-right-radius: 9px;
+}
+
+QComboBox#resolutionComboBox QAbstractItemView {
+    background-color: #171e28;
+    color: #fff4d6;
+
+    border: 1px solid #987849;
+    outline: none;
+
+    selection-background-color: #f39a3d;
+    selection-color: #292018;
+}
+
+QComboBox#resolutionComboBox QAbstractItemView::item {
+    min-height: 36px;
+    padding: 4px 12px;
+}
+
+/* Save button */
+
+QPushButton#saveButton {
+    background-color: #f39a3d;
+    color: #292018;
+
+    border: 1px solid #ffc16c;
+    border-radius: 10px;
+
+    min-height: 46px;
+    padding: 0px 22px;
+
+    font-size: 14px;
+    font-weight: 800;
+}
+
+QPushButton#saveButton:hover {
+    background-color: #ffc16c;
+}
+
+QPushButton#saveButton:pressed {
+    background-color: #d77d26;
+}
+
+QPushButton#saveButton:disabled {
+    background-color: #594b3c;
+    color: #a69784;
+    border-color: #75634b;
+}
+
+/* Cancel button */
+
+QPushButton#cancelButton {
+    background-color: rgba(255, 255, 255, 12);
+    color: #fff4d6;
+
+    border: 1px solid rgba(255, 199, 105, 150);
+    border-radius: 10px;
+
+    min-height: 46px;
+    padding: 0px 22px;
+
+    font-size: 14px;
+    font-weight: 800;
+}
+
+QPushButton#cancelButton:hover {
+    background-color: rgba(255, 199, 105, 45);
+    border-color: #ffc16c;
+}
+
+QPushButton#cancelButton:pressed {
+    background-color: rgba(255, 199, 105, 70);
+}

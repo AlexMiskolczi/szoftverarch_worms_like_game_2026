@@ -2,6 +2,8 @@
 #include "Views/ViewTypes.h"
 #include <QObject>
 #include <QString>
+
+#include "MapEditorController.h"
 #include "Repositories/HttpRepository.h"
 #include "QColor"
 
@@ -10,10 +12,11 @@ namespace client::window {
 }
 
 namespace client::controllers {
+
     class AppController final : public QObject {
         Q_OBJECT
     public:
-        explicit AppController(window::MainWindow* window, QObject* parent = nullptr);
+        explicit AppController(window::MainWindow* window, MapEditorController& editorCont, QObject* parent = nullptr);
         bool isLoggedIn() const { return !username_.isEmpty(); }
         QString currentUsername() const { return username_; }
         uint32_t getUserId() const { return _userId; }
@@ -27,7 +30,7 @@ namespace client::controllers {
         void loginSuccess();
         void setListItemsMatchSetup(const std::vector<std::pair<int32_t, std::string>>& items);
         void setDropdownItemsMatchSetup(const std::vector<std::string>& items);
-        void startMatch(const std::string& host, unsigned int port);
+        void startMatch(const std::string& host, unsigned int port, const std::string& mapId, float roundDuration, int weaponCount);
 
     public slots:
         void login(QString username, QString password);
@@ -42,5 +45,6 @@ namespace client::controllers {
         QString username_;
         int32_t _userId;
         repositories::HttpRepository _httpRepository;
+        MapEditorController& _editorCont;
     };
 }

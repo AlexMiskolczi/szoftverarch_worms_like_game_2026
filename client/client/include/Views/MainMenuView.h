@@ -22,7 +22,8 @@ namespace client::views {
         void startGame();
         void logout();
         void challengeRefreshRequested();
-        void acceptChallenge(const std::string& challengeID);
+        void mapEditorRequested();
+        void acceptChallenge(const std::string& challengeID, const std::string& mapid, int turnDuration, int weaponCount);
         void rejectChallenge(const std::string& challengeID);
 
     public slots:

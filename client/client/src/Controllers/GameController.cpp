@@ -42,6 +42,13 @@ namespace client::controllers {
 
         connect(
             _window->openGLView(),
+            &views::OpenGLView::exitToMain,
+            this,
+            &GameController::handleGameEnd
+        );
+
+        connect(
+            _window->openGLView(),
             &views::OpenGLView::keyPressed,
             this,
             &GameController::handleKeyPressed
@@ -113,6 +120,13 @@ namespace client::controllers {
             this,
             &GameController::startGame
         );
+
+        connect(
+            this,
+            &GameController::clearAssets,
+            _window->openGLView(),
+            &views::OpenGLView::clearAssets
+        );
     }
 
     void GameController::handleLoadFinished() {
@@ -124,18 +138,36 @@ namespace client::controllers {
         emit hideOverlayRequested();
     }
 
-    void GameController::handleForfeit() {
+
+    void GameController::handleGameEnd() {
         _gamePaused = false;
-        _gameModel->stop();
-        _gameModel.reset();
-        _gameNetworkClient->disconnect();
-        _gameNetworkClient.reset();
+
+        if (_gameModel) {
+            _gameModel->stop();
+            _gameModel.reset();
+        }
+
+        _renderState->store(
+            nullptr,
+            std::memory_order_release
+        );
+
+        emit clearAssets();
+
+        if (_gameNetworkClient) {
+            _gameNetworkClient->disconnect();
+            _gameNetworkClient.reset();
+        }
     }
 
-    void GameController::startGame(const std::string& host, unsigned int port) {
+    void GameController::handleForfeit() {
+        handleGameEnd();
+    }
+
+    void GameController::startGame(const std::string& host, unsigned int port, const std::string& mapId, float roundDuration, int weaponCount) {
         _gameNetworkClient = std::make_unique<networking::NetworkClient>(host, port);
         emit navigateRequested(views::ViewId::CharacterSelection);
-        _gameModel = std::make_unique<model::GameModel>(*_gameNetworkClient, _appController.getUserId());
+        _gameModel = std::make_unique<model::GameModel>(*_gameNetworkClient, _appController.getUserId(), mapId, roundDuration, weaponCount);
         _renderState->store(nullptr, std::memory_order::release);
         _gameModel->setRenderState(_renderState);
         auto assetsToStoreOnGPU = _gameModel->init();
@@ -150,7 +182,6 @@ namespace client::controllers {
         auto eventSender = _gameModel->getEventSender();
 
 
-        //TODO: remove opponent
         switch (key) {
             case Qt::Key_A: {
                 eventSender.post(model::events::KeyEvent{
@@ -230,19 +261,6 @@ namespace client::controllers {
                 _gamePaused = !_gamePaused;
                 break;
             }
-            case Qt::Key_I: {
-                model::events::InitEvent test {
-                    .playerEntityId = 10,
-                    .playerCharacterIndex = 2,
-                    .playerPosition = {5,5},
-                    .opponentEntityId = 500000,
-                    .opponentCharacterIndex = 1,
-                    .opponentPosition = {-5, 5}
-                };
-
-                eventSender.post(test);
-                break;
-            }
 
             default: break;
         }
@@ -256,7 +274,7 @@ namespace client::controllers {
             .health = health
         };
 
-        _gameNetworkClient->repository.pushOutgoingMessage({event});
+        _gameNetworkClient->repository.pushOutgoingMessage(event);
         emit navigateRequested(views::ViewId::Game);
     }
 

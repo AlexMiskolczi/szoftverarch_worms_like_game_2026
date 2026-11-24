@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 #include <variant>
-
+#include "DTO/MapDTO.h"
 #include "DTO/ChallengeDTO.h"
 #include "HttpRequests/HttpReqests.h"
 
@@ -18,7 +18,8 @@ namespace client::repositories {
                 std::vector<std::pair<int32_t, std::string>>,
                 std::vector<std::string>,
                 std::pair<std::string, unsigned int>,
-                std::vector<dto::ChallengeDTO>
+                std::vector<dto::ChallengeDTO>,
+                dto::MapDTO
             >> data = std::nullopt;
         };
 
@@ -35,6 +36,15 @@ namespace client::repositories {
             const std::string& selectedMap,
             int turnLength,
             int weaponCount
+        );
+
+        Result LoadMap(const std::string& mapId);
+
+        Result SaveMap(
+            const std::string& mapId,
+            int width,
+            int height,
+            const std::vector<glm::vec2>& controlPoints
         );
 
         Result getChallenges(int32_t currentUserId);

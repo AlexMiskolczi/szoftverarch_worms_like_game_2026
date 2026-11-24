@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore.Migrations;
+﻿using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
@@ -26,20 +26,15 @@ namespace Worms.Server.Data.Migrations
 
             migrationBuilder.InsertData(
                 table: "Maps",
-                columns: new[] { "Id", "Width", "Height", "ControlPointsJson" },
-                values: new object[]
-                {
-                    "default",
-                    20f,
-                    20f,
-                    """[{"x":0,"y":1},{"x":-4,"y":1},{"x":4,"y":1}]"""
-                });
+                columns: new[] { "Id", "ControlPointsJson", "Height", "Width" },
+                values: new object[] { "default", "[{\"x\":0,\"y\":1},{\"x\":-4,\"y\":1},{\"x\":4,\"y\":1}]", 20f, 20f });
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(name: "Maps");
+            migrationBuilder.DropTable(
+                name: "Maps");
         }
     }
 }
