@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Worms.Server.Data.Migrations
 {
     /// <inheritdoc />
-    [Migration("20261122170000_AddMaps")]
     public partial class AddMaps : Migration
     {
         /// <inheritdoc />
