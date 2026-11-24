@@ -2,6 +2,7 @@
 #include "Views/ViewTypes.h"
 #include <QMainWindow>
 
+#include "Views/MapEditorView.h"
 #include "Views/MatchSetupView.h"
 
 
@@ -24,6 +25,7 @@ namespace client::window {
         views::MainMenuView* mainMenuView() const;
         views::MatchSetupView* matchSetupView() const;
         views::CharacterSelectionView* characterSelectionView() const;
+        views::MapEditorView* mapEditorView() const;
 
     public slots:
         void navigateTo(views::ViewId id);
@@ -39,6 +41,7 @@ namespace client::window {
         views::BaseView* _active = nullptr;
         views::MatchSetupView* _matchSetup = nullptr;
         views::CharacterSelectionView* _characterSelection = nullptr;
+        views::MapEditorView* _mapEditorView = nullptr;
     };
 }
 

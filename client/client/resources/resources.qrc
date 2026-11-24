@@ -21,5 +21,6 @@
         <file alias="styles/character_selection.qss">assets/styles/character_selection.qss</file>
         <file alias="styles/game_result_overlay.qss">assets/styles/game_result_overlay.qss</file>
         <file alias="config/weaponConfig.json">assets/config/weaponConfig.json</file>
+        <file alias="styles/map_editor.qss">assets/styles/map_editor.qss</file>
     </qresource>
 </RCC>

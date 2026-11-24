@@ -29,7 +29,7 @@
 
 namespace client::model {
     GameModel::GameModel(networking::NetworkClient& networkClient, uint32_t playerId, const std::string& mapId, float roundDuration, int weaponCount):
-    _networkClient(networkClient), _playerId(playerId), _mapId(mapId), _roundDuration(roundDuration), _weaponCount(weaponCount), _httpRepository("127.0.0.1", 5106) {
+    _networkClient(networkClient), _playerId(playerId), _mapId(mapId), _roundDuration(roundDuration), _weaponCount(weaponCount), _httpRepository("127.0.0.1", 5000) {
         _renderableFactory = std::make_unique<entities::components::RenderableComponentFactory>();
         _collisionHandler = std::make_unique<systems::CollisionHandler>();
     }
@@ -237,13 +237,19 @@ namespace client::model {
         entity->emplaceComponent<entities::components::ProjectilePhysicsComponent>(transformComponent, event.direction * event.velocity);
         entity->emplaceComponent<entities::components::RigidBodyComponent>(entities::systems::CircleShape());
         entity->emplaceComponent<entities::components::ProjectileAnimationComponent>(animations, _eventReactor, *entity);
-        entity->emplaceComponent<entities::components::DamageDataComponent>(event.damage);
+        entity->emplaceComponent<entities::components::DamageDataComponent>(event.damage, event.ignoreEntity);
 
         _entities.emplace(_nextEntityId, std::move(entity));
     }
 
     void GameModel::spawnHitField(const events::SpawnHitFieldEvent &event) {
-        std::cout << "Spawn hitfield" << std::endl;
+        auto entity = std::make_unique<entities::Entity>(++_nextEntityId, entities::EntityType::HITFIELD);
+        auto& transformComponent = entity->emplaceComponent<entities::components::TransformComponent>();
+        transformComponent.setPosition(event.startPosition);
+        entity->emplaceComponent<entities::components::RigidBodyComponent>(entities::systems::CircleShape());
+        entity->emplaceComponent<entities::components::DamageDataComponent>(event.damage, event.ignoreEntity);
+
+        _entities.emplace(_nextEntityId, std::move(entity));
     }
 
     void GameModel::destroyEntity(const events::DestroyEntityEvent &event) {
@@ -395,6 +401,9 @@ namespace client::model {
 
         weaponIt->second->removeComponent<entities::components::TransformComponent>();
         weaponIt->second->removeComponent<entities::components::RigidBodyComponent>();
+        if (event.playerEntityId != _playerEntityId) {
+            weaponIt->second->removeComponent<entities::components::WeaponInputHandlerComponent>();
+        }
         weaponIt->second->setOwner(playerIt->second.get());
     }
 
@@ -472,7 +481,7 @@ namespace client::model {
         auto terrainEntity = std::make_unique<entities::Entity>(mapId, entities::EntityType::MAP);
         terrainEntity->emplaceComponent<entities::components::RenderComponent>(_texturedSplineGeometryId, terrainTexture.id);
         auto& transformComponent3 = terrainEntity->emplaceComponent<entities::components::TransformComponent>();
-        transformComponent3.setPosition({-10.f, -10.f});
+        transformComponent3.setPosition({ -_width / 2.0f, -_height / 2.0f});
         terrainEntity->emplaceComponent<entities::components::RigidBodyComponent>(entities::systems::PolylineShape(_terrainPoints));
         _entities.emplace(mapId, std::move(terrainEntity));
     }

@@ -27,75 +27,141 @@ namespace client::views::widgets {
     }
 
     OpenGLWidget::~OpenGLWidget() {
-        auto& textureRepository = core::ThreadSafeRepository<uint64_t, rendering::handles::TextureHandle>::instance();
-        auto& geometryRepository = core::ThreadSafeRepository<uint64_t, rendering::handles::GeometryHandle>::instance();
+        _renderTimer->stop();
+
+        if (!_renderer || !isValid())
+            return;
+
+        rendering::utility::OpenGLContextGuard contextGuard(*this);
+
+        _renderer->clearAssets();
+        _renderer->deleteGpuPrograms();
+        _renderer.reset();
+    }
+
+    void OpenGLWidget::loadRenderItems(
+        const std::vector<
+            std::variant<dto::GeometryDTO, dto::TextureDTO>
+        >& dtos
+    ) {
+        if (!_renderer || !isValid())
+            return;
+
+        auto& textureRepository =
+            core::ThreadSafeRepository<
+                uint64_t,
+                rendering::handles::TextureHandle
+            >::instance();
+
+        auto& geometryRepository =
+            core::ThreadSafeRepository<
+                uint64_t,
+                rendering::handles::GeometryHandle
+            >::instance();
 
         {
             rendering::utility::OpenGLContextGuard contextGuard(*this);
 
-            textureRepository.forEach([&](uint64_t id, const auto& texture) {
-                _renderer->destroyTexture(texture);
-            });
+            for (const auto& dto : dtos) {
+                std::visit(
+                    [this, &geometryRepository, &textureRepository](
+                        const auto& item
+                    ) {
+                        using T = std::decay_t<decltype(item)>;
 
-            geometryRepository.forEach([&](uint64_t id, const auto& geometry) {
-                _renderer->destroyGeometry(geometry);
-            });
+                        if constexpr (
+                            std::is_same_v<T, dto::GeometryDTO>
+                        ) {
+                            if (!geometryRepository.contains(item.id)) {
+                                auto handle = _renderer->loadGeometry(item);
 
-            textureRepository.clear();
-            geometryRepository.clear();
+                                geometryRepository.insert(
+                                    item.id,
+                                    handle
+                                );
+                            }
+                        }
+                        else if constexpr (
+                            std::is_same_v<T, dto::TextureDTO>
+                        ) {
+                            if (!textureRepository.contains(item.id)) {
+                                auto handle = _renderer->loadTexture(item);
 
-            _renderer->deleteGpuPrograms();
-
-            _renderer.reset();
-        }
-
-
-    }
-
-
-    void OpenGLWidget::loadRenderItems(const std::vector<std::variant<dto::GeometryDTO, dto::TextureDTO>>& dtos) {
-        if (!_renderer || !isValid()) {
-            //TODO: Ez lehet hiba pont, ha később inicializál a opengl a játék indulásnál, gyakorlatilag ez lehetetlen.
-            return;
-        }
-
-
-
-        auto& textureRepository = core::ThreadSafeRepository<uint64_t, rendering::handles::TextureHandle>::instance();
-        auto& geometryRepository = core::ThreadSafeRepository<uint64_t, rendering::handles::GeometryHandle>::instance();
-
-        for (const auto& dto : dtos) {
-            std::visit([this, &geometryRepository, &textureRepository](const auto& item) {
-                using T = std::decay_t<decltype(item)>;
-
-                if constexpr (std::is_same_v<T, dto::GeometryDTO>) {
-                    if (!geometryRepository.contains(item.id)) {
-                        auto handle = _renderer->loadGeometry(item);
-                        geometryRepository.insert(item.id, handle);
-                    }
-                }
-                else if constexpr (std::is_same_v<T, dto::TextureDTO>) {
-                    if (!textureRepository.contains(item.id)) {
-                        auto handle = _renderer->loadTexture(item);
-                        textureRepository.insert(item.id, handle);
-                    }
-                }
-            }, dto);
+                                textureRepository.insert(
+                                    item.id,
+                                    handle
+                                );
+                            }
+                        }
+                    },
+                    dto
+                );
+            }
         }
 
         update();
+
         emit loadingFinished();
     }
+
+
+    // void OpenGLWidget::loadRenderItems(const std::vector<std::variant<dto::GeometryDTO, dto::TextureDTO>>& dtos) {
+    //     if (!_renderer || !isValid()) {
+    //         //TODO: Ez lehet hiba pont, ha később inicializál a opengl a játék indulásnál, gyakorlatilag ez lehetetlen.
+    //         return;
+    //     }
+    //
+    //
+    //
+    //     auto& textureRepository = core::ThreadSafeRepository<uint64_t, rendering::handles::TextureHandle>::instance();
+    //     auto& geometryRepository = core::ThreadSafeRepository<uint64_t, rendering::handles::GeometryHandle>::instance();
+    //
+    //     for (const auto& dto : dtos) {
+    //         std::visit([this, &geometryRepository, &textureRepository](const auto& item) {
+    //             using T = std::decay_t<decltype(item)>;
+    //
+    //             if constexpr (std::is_same_v<T, dto::GeometryDTO>) {
+    //                 if (!geometryRepository.contains(item.id)) {
+    //                     auto handle = _renderer->loadGeometry(item);
+    //                     geometryRepository.insert(item.id, handle);
+    //                 }
+    //             }
+    //             else if constexpr (std::is_same_v<T, dto::TextureDTO>) {
+    //                 if (!textureRepository.contains(item.id)) {
+    //                     auto handle = _renderer->loadTexture(item);
+    //                     textureRepository.insert(item.id, handle);
+    //                 }
+    //             }
+    //         }, dto);
+    //     }
+    //
+    //     update();
+    //     emit loadingFinished();
+    // }
 
 
     void OpenGLWidget::setRenderState(std::shared_ptr<dto::RenderState> renderState) {
         _renderState = std::move(renderState);
     }
 
+    void OpenGLWidget::setGameEventsEnabled(bool enabled) {
+        _gameEventsEnabled = enabled;
+    }
+
+    void OpenGLWidget::clearAssets() {
+        if (!_renderer || !isValid())
+            return;
+
+        rendering::utility::OpenGLContextGuard contextGuard(*this);
+
+        _renderer->clearAssets();
+    }
+
     void OpenGLWidget::initializeGL() {
         _renderer = std::make_unique<rendering::OpenGLRenderer>();
         _renderer->initialize();
         _renderer->createGpuPrograms();
+        emit rendererInitialized();
     }
 
     void OpenGLWidget::resizeGL(int width, int height) {
@@ -105,10 +171,17 @@ namespace client::views::widgets {
     }
 
     void OpenGLWidget::paintGL() {
-        if (_renderer && _renderState) {
-            auto state = _renderState->load(
-               std::memory_order_acquire
-            );
+        if (!_renderer || !_renderState)
+            return;
+
+        auto state = _renderState->load(
+            std::memory_order_acquire
+        );
+
+        if (!state)
+            return;
+
+        if (_gameEventsEnabled) {
             emit updateHud(
                 state->playerHealth,
                 state->playerMaxHealth,
@@ -119,9 +192,9 @@ namespace client::views::widgets {
 
             if (state->finished)
                 emit gameFinished(state->won);
-
-            _renderer->render(state);
         }
+
+        _renderer->render(state);
     }
 
     void OpenGLWidget::keyPressEvent(QKeyEvent* event) {

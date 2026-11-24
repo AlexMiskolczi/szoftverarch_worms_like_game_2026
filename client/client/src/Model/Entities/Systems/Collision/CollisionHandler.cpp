@@ -1,4 +1,8 @@
 #include "Model/Entities/Systems/Collision/CollisionHandler.h"
+
+#include <iostream>
+#include <glm/ext/matrix_projection.hpp>
+
 #include "Model/Entities/Components/Animation/AnimationComponent.h"
 #include "Model/Entities/Components/Animation/ProjectileAnimationComponent.h"
 #include "Model/Entities/Components/Body/RigidBodyComponent.h"
@@ -68,11 +72,17 @@ namespace client::model::systems {
         const entities::systems::CollisionPointInfo &collision,
         const event::EventReactor& eventReactor
     ) {
+        auto* projectileDamageData = projectile->getComponent<entities::components::DamageDataComponent>();
+        auto ignoreId = projectileDamageData->getIgnoreEntity();
+        if (player->getId() == ignoreId)
+            return;
+
         projectile->removeComponent<entities::components::ProjectilePhysicsComponent>();
+        projectile->removeComponent<entities::components::RigidBodyComponent>();
         if (auto* animationComponent = projectile->getComponent<entities::components::ProjectileAnimationComponent>())
             animationComponent->setAnimationState(entities::components::ProjectileAnimationComponent::ProjectileAnimationTypes::DESTROY);
 
-        auto* projectileDamageData = projectile->getComponent<entities::components::DamageDataComponent>();
+
         auto* playerDataComponent = player->getComponent<entities::components::PlayerDataComponent>();
         if (playerDataComponent && projectileDamageData) {
             playerDataComponent->damage(projectileDamageData->getDamage());
@@ -121,5 +131,26 @@ namespace client::model::systems {
             }
             physicsComponent->setVelocity(velocity);
         }
+    }
+
+
+    void CollisionHandler::handlePlayerHitField(
+        entities::Entity *player,
+        entities::Entity *hitField,
+        const entities::systems::CollisionPointInfo &collision,
+        const event::EventReactor &eventReactor)
+    {
+        auto* hitFieldDamageData = hitField->getComponent<entities::components::DamageDataComponent>();
+        auto ignoredId = hitFieldDamageData->getIgnoreEntity();
+        if (player->getId() == ignoredId)
+            return;
+
+        hitField->removeComponent<entities::components::RigidBodyComponent>();
+        auto* playerDataComponent = player->getComponent<entities::components::PlayerDataComponent>();
+        if (playerDataComponent && hitFieldDamageData) {
+            playerDataComponent->damage(hitFieldDamageData->getDamage());
+        }
+        auto sender = eventReactor.sender();
+        sender.post(events::DestroyEntityEvent{.entityId = hitField->getId()});
     }
 }

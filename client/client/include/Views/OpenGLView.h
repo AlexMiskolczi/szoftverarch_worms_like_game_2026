@@ -49,6 +49,7 @@ namespace client::views {
         void loadingFinished();
 
     public slots:
+        void clearAssets();
         void activate() override;
         void deactivate() override;
         void showOverlay(OverlayId overlay) override;

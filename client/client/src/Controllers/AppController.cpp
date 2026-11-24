@@ -7,7 +7,8 @@
 #include <QFutureWatcher>
 
 namespace client::controllers {
-    AppController::AppController(window::MainWindow* window, QObject* parent): QObject(parent), window_(window), _httpRepository("127.0.0.1", 5106) {
+    AppController::AppController(window::MainWindow* window, MapEditorController& editorCont, QObject* parent):
+    QObject(parent), window_(window), _httpRepository("127.0.0.1", 5000), _editorCont(editorCont) {
         //Login view login reuestet kiszolgálja a kontroller.
         connect(
             window_->loginView(), 
@@ -212,6 +213,23 @@ namespace client::controllers {
             [this](const std::string& host, unsigned int port) {
                 emit navigateRequested(views::ViewId::Game);
             }
+        );
+
+        connect(
+            window_->mainMenuView(),
+            &views::MainMenuView::mapEditorRequested,
+            this,
+            [this] {
+                emit navigateRequested(views::ViewId::MapEditor);
+                _editorCont.startMapEditor();
+            }
+        );
+
+        connect(
+            &_editorCont,
+            &MapEditorController::backToMainMenu,
+            this,
+            &AppController::backToMainMenu
         );
 
     }

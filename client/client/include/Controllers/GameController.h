@@ -24,6 +24,7 @@ namespace client::controllers {
         void hideOverlayRequested();
         void loadRenderItems(const std::vector<std::variant<dto::GeometryDTO, dto::TextureDTO>>& dtos);
         void navigateRequested(views::ViewId target);
+        void clearAssets();
 
     public slots:
         void handleLoadFinished();

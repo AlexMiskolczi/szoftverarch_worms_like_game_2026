@@ -18,11 +18,13 @@ namespace client::window {
         _mainMenu = new views::MainMenuView(_pages);
         _matchSetup = new views::MatchSetupView(_pages);
         _characterSelection = new views::CharacterSelectionView(_pages);
+        _mapEditorView = new views::MapEditorView(_pages);
         _pages->addWidget(_login);
         _pages->addWidget(_openGL);
         _pages->addWidget(_mainMenu);
         _pages->addWidget(_matchSetup);
         _pages->addWidget(_characterSelection);
+        _pages->addWidget(_mapEditorView);
         setCentralWidget(_pages);
         resize(1280, 720);
         navigateTo(views::ViewId::Login);
@@ -46,6 +48,10 @@ namespace client::window {
 
     views::CharacterSelectionView *MainWindow::characterSelectionView() const {
         return _characterSelection;
+    }
+
+    views::MapEditorView *MainWindow::mapEditorView() const {
+        return _mapEditorView;
     }
 
     void MainWindow::navigateTo(views::ViewId id) {
@@ -72,6 +78,9 @@ namespace client::window {
                 next = _characterSelection;
                 break;
             }
+            case views::ViewId::MapEditor: {
+                next = _mapEditorView;
+            }
         }
 
         if (!next || next == _active) 
@@ -86,7 +95,7 @@ namespace client::window {
     }
 
     void MainWindow::closeEvent(QCloseEvent *event) {
-        if (_active->viewId() == views::ViewId::Game || _active->viewId() == views::ViewId::CharacterSelection) {
+        if (_active->viewId() == views::ViewId::Game || _active->viewId() == views::ViewId::CharacterSelection || _active->viewId() == views::ViewId::MatchSetup) {
             event->ignore();
         }
         else {

@@ -333,5 +333,38 @@ namespace client::rendering {
             glUniform1i(uniformLocation, i);
         }
     }
+
+    void OpenGLRenderer::clearAssets() {
+        auto& geometryRepository =
+            core::ThreadSafeRepository<
+                uint64_t,
+                handles::GeometryHandle
+            >::instance();
+
+        auto& textureRepository =
+            core::ThreadSafeRepository<
+                uint64_t,
+                handles::TextureHandle
+            >::instance();
+
+        glBindVertexArray(0);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        glBindTexture(GL_TEXTURE_2D, 0);
+
+        geometryRepository.forEach(
+            [this](uint64_t id, const auto& geometry) {
+                destroyGeometry(geometry);
+            }
+        );
+
+        textureRepository.forEach(
+            [this](uint64_t id, const auto& texture) {
+                destroyTexture(texture);
+            }
+        );
+
+        geometryRepository.clear();
+        textureRepository.clear();
+    }
 }
 

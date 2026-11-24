@@ -1,6 +1,6 @@
 [
   {
-    "id": 2,
+    "id": 1,
     "useCount": 4,
     "type": "projectile",
     "damage": 50.0,
@@ -8,7 +8,7 @@
     "projectile": ":/images/projectile.png"
   },
   {
-    "id": 1,
+    "id": 2,
     "useCount": 2,
     "type": "meele",
     "damage": 100.0,

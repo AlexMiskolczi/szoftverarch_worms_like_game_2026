@@ -133,6 +133,10 @@ namespace client::views {
         _openGLWidget->setRenderState(std::move(renderState));
     }
 
+    void OpenGLView::clearAssets() {
+        _openGLWidget->clearAssets();
+    }
+    
     void OpenGLView::activate() {
         BaseView::activate();
 

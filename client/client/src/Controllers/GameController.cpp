@@ -120,6 +120,13 @@ namespace client::controllers {
             this,
             &GameController::startGame
         );
+
+        connect(
+            this,
+            &GameController::clearAssets,
+            _window->openGLView(),
+            &views::OpenGLView::clearAssets
+        );
     }
 
     void GameController::handleLoadFinished() {
@@ -134,18 +141,27 @@ namespace client::controllers {
 
     void GameController::handleGameEnd() {
         _gamePaused = false;
-        _gameModel->stop();
-        _gameModel.reset();
-        _gameNetworkClient->disconnect();
-        _gameNetworkClient.reset();
+
+        if (_gameModel) {
+            _gameModel->stop();
+            _gameModel.reset();
+        }
+
+        _renderState->store(
+            nullptr,
+            std::memory_order_release
+        );
+
+        emit clearAssets();
+
+        if (_gameNetworkClient) {
+            _gameNetworkClient->disconnect();
+            _gameNetworkClient.reset();
+        }
     }
 
     void GameController::handleForfeit() {
-        _gamePaused = false;
-        _gameModel->stop();
-        _gameModel.reset();
-        _gameNetworkClient->disconnect();
-        _gameNetworkClient.reset();
+        handleGameEnd();
     }
 
     void GameController::startGame(const std::string& host, unsigned int port, const std::string& mapId, float roundDuration, int weaponCount) {

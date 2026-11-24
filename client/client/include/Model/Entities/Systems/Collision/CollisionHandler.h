@@ -49,6 +49,10 @@ namespace client::model::systems {
             {
                 makeKey(entities::EntityType::WEAPON, entities::EntityType::PLAYER),
                 {entities::EntityType::PLAYER, &CollisionHandler::handlePlayerWeapon}
+            },
+            {
+                makeKey(entities::EntityType::HITFIELD, entities::EntityType::PLAYER),
+                {entities::EntityType::PLAYER, &CollisionHandler::handlePlayerHitField}
             }
         };
 
@@ -84,6 +88,13 @@ namespace client::model::systems {
         static void handlePlayerWeapon(
             entities::Entity* player,
             entities::Entity* weapon,
+            const entities::systems::CollisionPointInfo& collision,
+            const event::EventReactor& eventReactor
+        );
+
+        static void handlePlayerHitField(
+            entities::Entity* player,
+            entities::Entity* hitField,
             const entities::systems::CollisionPointInfo& collision,
             const event::EventReactor& eventReactor
         );

@@ -9,7 +9,10 @@
 #include "eNetTestServer/LocalTestServer.h"
 
 #include <windows.h>
+
+#include "Controllers/MapEditorController.h"
 Q_DECLARE_METATYPE(glm::vec2)
+
 Q_DECLARE_METATYPE(glm::mat4)
 Q_DECLARE_METATYPE(glm::vec3)
 
@@ -34,7 +37,8 @@ int main(int argc, char* argv[])
     QSurfaceFormat::setDefaultFormat(format);
 
     window::MainWindow window;
-    controllers::AppController controller(&window);
+    controllers::MapEditorController editor(&window);
+    controllers::AppController controller(&window, editor);
     controllers::GameController gameController(&window, controller);
     
     window.show();

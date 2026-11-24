@@ -40,6 +40,13 @@ namespace client::repositories {
 
         Result LoadMap(const std::string& mapId);
 
+        Result SaveMap(
+            const std::string& mapId,
+            int width,
+            int height,
+            const std::vector<glm::vec2>& controlPoints
+        );
+
         Result getChallenges(int32_t currentUserId);
         Result rejectChallenge(const std::string& challengeId, int32_t currentUserId);
         Result acceptChallenge(const std::string& challengeId, int32_t currentUserId);

@@ -18,6 +18,7 @@ namespace client::model::entities {
         WEAPON = 4,
         PROJECTILE = 5,
         BARRIER = 6,
+        HITFIELD = 7
     };
 
 

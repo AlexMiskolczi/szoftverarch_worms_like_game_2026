@@ -98,8 +98,15 @@ namespace client::views {
         message_->setWordWrap(true);
         message_->setMinimumHeight(20);
 
+        auto* mapEditorButton = new QPushButton("Map Editor", panel);
+        mapEditorButton->setObjectName("startButton");
+        mapEditorButton->setCursor(Qt::PointingHandCursor);
+
+
         //Layout
         panelLayout->addWidget(startButton);
+        panelLayout->addSpacing(10);
+        panelLayout->addWidget(mapEditorButton);
         panelLayout->addSpacing(10);
         panelLayout->addWidget(logoutBUtton);
 
@@ -195,6 +202,13 @@ namespace client::views {
             &QListWidget::itemSelectionChanged,
             this,
             &MainMenuView::updateChallengeStyles
+        );
+
+        connect(
+            mapEditorButton,
+            &QPushButton::clicked,
+            this,
+            &MainMenuView::mapEditorRequested
         );
 
     }
