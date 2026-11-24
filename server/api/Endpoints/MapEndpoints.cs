@@ -27,6 +27,15 @@ public static class MapEndpoints
             if (string.IsNullOrWhiteSpace(body.Id))
                 return Results.BadRequest(new { error = "id is required" });
 
+            if (body.ControlPoints is null || body.ControlPoints.Count < 2)
+                return Results.BadRequest(new { error = "at least 2 control points are required" });
+
+            for (var i = 1; i < body.ControlPoints.Count; i++)
+            {
+                if (body.ControlPoints[i].X <= body.ControlPoints[i - 1].X)
+                    return Results.BadRequest(new { error = "Spline X coordinates must increase" });
+            }
+
             var info = new MapInfo
             {
                 Id = body.Id.Trim(),
