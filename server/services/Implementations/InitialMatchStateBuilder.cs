@@ -14,7 +14,7 @@ public sealed class InitialMatchStateBuilder
         ulong PlayerAEntityId,
         ulong PlayerBEntityId);
 
-    /// <summary>Requires both character selections; places players and weapons on the map.</summary>
+    /// <summary>Requires both character selections; places players and weapons in client world space.</summary>
     public BuiltState Build(ActiveMatch match, MapInfo map)
     {
         var aSel = match.PlayerASelection
@@ -25,8 +25,12 @@ public sealed class InitialMatchStateBuilder
         var aId = match.EntityIds.Next();
         var bId = match.EntityIds.Next();
 
-        var aPos = new Vec2(-map.Width * 0.25f, 1f);
-        var bPos = new Vec2(map.Width * 0.25f, 1f);
+        var worldCps = map.ControlPoints
+            .Select(p => ToWorld(p, map.Width, map.Height))
+            .ToList();
+
+        var aPos = SpawnAboveTerrain(worldCps, -map.Width * 0.25f);
+        var bPos = SpawnAboveTerrain(worldCps, map.Width * 0.25f);
 
         var forA = new InitEvent(
             aId, aSel.CharacterIndex, aPos,
@@ -40,8 +44,7 @@ public sealed class InitialMatchStateBuilder
         var count = Math.Max(0, match.WeaponCount);
         for (var i = 0; i < count; i++)
         {
-            var pos = SampleControlPath(map.ControlPoints, map.Width, i, count);
-            // Client weaponConfig.json only defines ids 1 and 2.
+            var pos = SampleControlPath(worldCps, map.Width, i, count);
             var weaponId = (uint)(i % 2) + 1;
             weapons.Add(new SpawnWeaponEvent(pos, weaponId, match.EntityIds.Next()));
         }
@@ -49,12 +52,55 @@ public sealed class InitialMatchStateBuilder
         return new BuiltState(forA, forB, weapons, aId, bId);
     }
 
+    /// <summary>Editor space [0,W]x[0,H] to client-centered world (-W/2, -H/2).</summary>
+    private static Vec2 ToWorld(ControlPoint p, float width, float height) =>
+        new(p.X - width * 0.5f, p.Y - height * 0.5f);
+
+    /// <summary>Player spawn at world X, Y = terrain height on CP polyline + 1.</summary>
+    private static Vec2 SpawnAboveTerrain(IReadOnlyList<Vec2> worldCps, float worldX)
+    {
+        if (worldCps.Count == 0)
+            return new Vec2(worldX, 1f);
+
+        var terrainY = SampleHeightAtX(worldCps, worldX);
+        return new Vec2(worldX, terrainY + 1f);
+    }
+
+    /// <summary>Linear height sample on a strictly increasing-X polyline.</summary>
+    private static float SampleHeightAtX(IReadOnlyList<Vec2> cps, float x)
+    {
+        if (cps.Count == 1)
+            return cps[0].Y;
+
+        if (x <= cps[0].X)
+            return cps[0].Y;
+        if (x >= cps[^1].X)
+            return cps[^1].Y;
+
+        for (var i = 0; i < cps.Count - 1; i++)
+        {
+            var a = cps[i];
+            var b = cps[i + 1];
+            if (x < a.X || x > b.X)
+                continue;
+
+            var dx = b.X - a.X;
+            if (dx <= 0f)
+                return a.Y;
+
+            var t = (x - a.X) / dx;
+            return a.Y + (b.Y - a.Y) * t;
+        }
+
+        return cps[^1].Y;
+    }
+
     /// <summary>
-    /// Evenly samples the control-point polyline by arc length.
-    /// Zero CPs: spread on midline y=1; one CP: that point; else interpolate along the path.
+    /// Evenly samples the (world-space) control-point polyline by arc length.
+    /// Zero CPs: spread on midline y=1 across [-W/2, W/2].
     /// </summary>
     private static Vec2 SampleControlPath(
-        IReadOnlyList<ControlPoint> cps,
+        IReadOnlyList<Vec2> cps,
         float width,
         int index,
         int total)
@@ -72,10 +118,10 @@ public sealed class InitialMatchStateBuilder
         }
 
         if (cps.Count == 1)
-            return new Vec2(cps[0].X, cps[0].Y);
+            return cps[0];
 
         if (total == 1)
-            return new Vec2(cps[0].X, cps[0].Y);
+            return cps[0];
 
         var lengths = new float[cps.Count - 1];
         var totalLen = 0f;
@@ -88,7 +134,7 @@ public sealed class InitialMatchStateBuilder
         }
 
         if (totalLen <= 0f)
-            return new Vec2(cps[0].X, cps[0].Y);
+            return cps[0];
 
         var target = (index / (float)(total - 1)) * totalLen;
         var walked = 0f;
@@ -108,7 +154,6 @@ public sealed class InitialMatchStateBuilder
             walked += seg;
         }
 
-        var last = cps[^1];
-        return new Vec2(last.X, last.Y);
+        return cps[^1];
     }
 }

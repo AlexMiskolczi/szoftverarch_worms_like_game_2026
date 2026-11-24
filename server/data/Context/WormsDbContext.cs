@@ -29,7 +29,7 @@ public class WormsDbContext(DbContextOptions<WormsDbContext> options) : DbContex
                 Width = 20f,
                 Height = 20f,
                 ControlPointsJson =
-                    """[{"x":0,"y":1},{"x":-4,"y":1},{"x":4,"y":1}]"""
+                    """[{"x":0,"y":4},{"x":5,"y":8},{"x":10,"y":5},{"x":15,"y":10},{"x":20,"y":6}]"""
             });
         });
     }

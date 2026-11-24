@@ -46,7 +46,7 @@ namespace Worms.Server.Data.Migrations
                         new
                         {
                             Id = "default",
-                            ControlPointsJson = "[{\"x\":0,\"y\":1},{\"x\":-4,\"y\":1},{\"x\":4,\"y\":1}]",
+                            ControlPointsJson = "[{\"x\":0,\"y\":4},{\"x\":5,\"y\":8},{\"x\":10,\"y\":5},{\"x\":15,\"y\":10},{\"x\":20,\"y\":6}]",
                             Height = 20f,
                             Width = 20f
                         });
