@@ -4,8 +4,10 @@ using Worms.Server.Services.Models;
 
 namespace Worms.Server.Api.Endpoints;
 
+/// <summary>HTTP lobby challenge create/list/accept/reject routes.</summary>
 public static class LobbyEndpoints
 {
+    /// <summary>Maps /api/lobby/challenges endpoints (create is long-poll).</summary>
     public static void MapLobbyEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/lobby").WithTags("Lobby");

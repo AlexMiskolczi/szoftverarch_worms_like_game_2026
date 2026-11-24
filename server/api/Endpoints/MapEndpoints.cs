@@ -4,8 +4,10 @@ using Worms.Server.Services.Models;
 
 namespace Worms.Server.Api.Endpoints;
 
+/// <summary>HTTP map list and upsert routes.</summary>
 public static class MapEndpoints
 {
+    /// <summary>Maps GET/POST /api/maps.</summary>
     public static void MapMapEndpoints(this WebApplication app)
     {
         app.MapGet("/api/maps", async (IMapRepository maps) =>

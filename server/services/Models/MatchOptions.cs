@@ -1,5 +1,6 @@
 namespace Worms.Server.Services.Models;
 
+/// <summary>Match ENet host/port from configuration (Match section).</summary>
 public class MatchOptions
 {
     public const string SectionName = "Match";

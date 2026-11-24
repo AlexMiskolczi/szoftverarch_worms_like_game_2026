@@ -2,8 +2,10 @@ using Worms.Server.Data.Repositories.Interfaces;
 
 namespace Worms.Server.Api.Endpoints;
 
+/// <summary>HTTP user listing routes.</summary>
 public static class UserEndpoints
 {
+    /// <summary>Maps GET /api/users.</summary>
     public static void MapUserEndpoints(this WebApplication app)
     {
         app.MapGet("/api/users", async (IUserRepository users) =>

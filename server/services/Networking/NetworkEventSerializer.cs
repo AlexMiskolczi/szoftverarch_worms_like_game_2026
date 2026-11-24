@@ -7,6 +7,7 @@ namespace Worms.Server.Services.Networking;
 /// <summary>Binary framing matching client EventSerializer.h (little-endian POD + uint16 string length).</summary>
 public static class NetworkEventSerializer
 {
+    /// <summary>Encodes a NetworkEvent to wire bytes (type byte + payload).</summary>
     public static byte[] Serialize(NetworkEvent ev)
     {
         using var ms = new MemoryStream();
@@ -84,6 +85,7 @@ public static class NetworkEventSerializer
         return ms.ToArray();
     }
 
+    /// <summary>Decodes wire bytes; returns null on empty, unknown type, or truncated payload.</summary>
     public static NetworkEvent? Deserialize(ReadOnlySpan<byte> data)
     {
         if (data.Length < 1)
@@ -125,12 +127,14 @@ public static class NetworkEventSerializer
         }
     }
 
+    /// <summary>Writes two little-endian floats.</summary>
     private static void WriteVec2(BinaryWriter w, Vec2 v)
     {
         w.Write(v.X);
         w.Write(v.Y);
     }
 
+    /// <summary>Writes uint16 length then UTF-8 bytes (client string format).</summary>
     private static void WriteString(BinaryWriter w, string s)
     {
         var bytes = Encoding.UTF8.GetBytes(s);
@@ -138,6 +142,7 @@ public static class NetworkEventSerializer
         w.Write(bytes);
     }
 
+    /// <summary>Sequential little-endian reader over a packet payload span.</summary>
     private ref struct SpanReader(ReadOnlySpan<byte> data)
     {
         private ReadOnlySpan<byte> _data = data;
