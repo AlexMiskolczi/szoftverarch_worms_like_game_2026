@@ -3,8 +3,10 @@ using Worms.Server.Services.Models.Network;
 
 namespace Worms.Server.Services.Implementations;
 
+/// <summary>Builds per-player Init events and weapon spawns after character select.</summary>
 public sealed class InitialMatchStateBuilder
 {
+    /// <summary>Init packets for A/B, weapon list, and allocated entity ids.</summary>
     public sealed record BuiltState(
         InitEvent ForPlayerA,
         InitEvent ForPlayerB,
@@ -12,6 +14,7 @@ public sealed class InitialMatchStateBuilder
         ulong PlayerAEntityId,
         ulong PlayerBEntityId);
 
+    /// <summary>Requires both character selections; places players and weapons on the map.</summary>
     public BuiltState Build(ActiveMatch match, MapInfo map)
     {
         var aSel = match.PlayerASelection

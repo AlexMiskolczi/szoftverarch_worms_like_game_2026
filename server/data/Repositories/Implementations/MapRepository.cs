@@ -7,6 +7,7 @@ using Worms.Server.Services.Models;
 
 namespace Worms.Server.Data.Repositories.Implementations;
 
+/// <summary>EF Core map store; control points are JSON in the DB.</summary>
 public class MapRepository(WormsDbContext db) : IMapRepository
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -15,18 +16,21 @@ public class MapRepository(WormsDbContext db) : IMapRepository
         PropertyNameCaseInsensitive = true
     };
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<MapInfo>> GetAllAsync()
     {
         var rows = await db.Maps.AsNoTracking().ToListAsync();
         return rows.Select(ToInfo).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<MapInfo?> GetByIdAsync(string id)
     {
         var row = await db.Maps.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id);
         return row is null ? null : ToInfo(row);
     }
 
+    /// <inheritdoc />
     public async Task<(MapInfo Map, bool Created)> UpsertAsync(MapInfo map)
     {
         var existing = await db.Maps.FirstOrDefaultAsync(m => m.Id == map.Id);
@@ -54,6 +58,7 @@ public class MapRepository(WormsDbContext db) : IMapRepository
         return (map, Created: false);
     }
 
+    /// <summary>Maps a DB row to <see cref="MapInfo"/>, deserializing control points.</summary>
     private static MapInfo ToInfo(Map row)
     {
         var points = JsonSerializer.Deserialize<List<ControlPointDtoJson>>(row.ControlPointsJson, JsonOptions)
@@ -70,6 +75,7 @@ public class MapRepository(WormsDbContext db) : IMapRepository
         };
     }
 
+    /// <summary>JSON shape for control-point arrays in ControlPointsJson.</summary>
     private sealed class ControlPointDtoJson
     {
         public float X { get; set; }

@@ -4,8 +4,10 @@ using Worms.Server.Services.Interfaces;
 
 namespace Worms.Server.Services.Implementations;
 
+/// <summary>Auth against the user repository (plain password compare).</summary>
 public class AuthService(IUserRepository users) : IAuthService
 {
+    /// <inheritdoc />
     public async Task<User?> RegisterAsync(string username, string password)
     {
         if (await users.ExistsAsync(username)) return null;
@@ -15,6 +17,7 @@ public class AuthService(IUserRepository users) : IAuthService
         return user;
     }
 
+    /// <inheritdoc />
     public async Task<User?> LoginAsync(string username, string password)
     {
         var user = await users.GetByUsernameAsync(username);

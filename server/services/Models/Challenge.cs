@@ -1,5 +1,6 @@
 namespace Worms.Server.Services.Models;
 
+/// <summary>In-memory lobby challenge; Completion completes the create long-poll.</summary>
 public class Challenge
 {
     public Guid ChallengeId { get; init; } = Guid.NewGuid();

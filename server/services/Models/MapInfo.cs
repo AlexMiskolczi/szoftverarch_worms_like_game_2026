@@ -1,5 +1,6 @@
 namespace Worms.Server.Services.Models;
 
+/// <summary>Domain map definition loaded from the repository.</summary>
 public class MapInfo
 {
     public string Id { get; init; } = null!;
