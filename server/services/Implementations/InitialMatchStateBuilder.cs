@@ -45,6 +45,8 @@ public sealed class InitialMatchStateBuilder
         for (var i = 0; i < count; i++)
         {
             var pos = SampleControlPath(worldCps, map.Width, i, count);
+            // Lift above terrain surface (same idea as player spawn) so sprites are not buried.
+            pos = new Vec2(pos.X, pos.Y + 1f);
             var weaponId = (uint)(i % 2) + 1;
             weapons.Add(new SpawnWeaponEvent(pos, weaponId, match.EntityIds.Next()));
         }
